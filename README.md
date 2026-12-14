@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Pradhva 5.O
 
-## Getting Started
+The website for IIIT Kottayam's annual sports meet. It presents the event countdown, houses, sports categories, schedule, leaderboard, rules and contacts in a dark-themed landing page.
 
-First, run the development server:
+The displayed event dates are **29–31 January 2027**. The countdown starts at midnight on 29 January in Indian Standard Time.
+
+## Getting started
+
+Install dependencies and start the development server:
 
 ```bash
+npm install
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000).
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Other available commands:
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+npm run lint   # Run ESLint
+npm run build  # Build for production
+npm run start  # Start the production server after building
+```
 
-## Learn More
+The project uses Next.js, React, TypeScript, Tailwind CSS and Motion.
 
-To learn more about Next.js, take a look at the following resources:
+## Site content
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+- **Home:** countdown to the event.
+- **Houses:** five house cards with a panel for captains, points and WhatsApp links. Points currently show zero.
+- **Events:** six sports categories; individual event pages are planned.
+- **Schedule and rules:** placeholders awaiting the final details.
+- **Leaderboard:** sample standings and points; official results are coming soon.
+- **Contact:** faculty and mentor contact cards.
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## Updating the site
 
-## Deploy on Vercel
+Content is grouped in `app/data/`:
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+| File | Content |
+| --- | --- |
+| `navigation.ts` | Section names used by the navigation |
+| `houses.ts` | House colours, captain details and WhatsApp links |
+| `events.ts` | Sports categories and their emblem imports |
+| `leaderboard.ts` | Sample standings and points |
+| `contacts.ts` | Contact names, roles, photos and contact details |
+| `visuals.ts` | Decorative sports icons and title images |
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The page layout and countdown date are in `app/page.tsx`; styles are in `app/globals.css`. Update the displayed dates in the Home and Schedule sections when changing the countdown date. The custom racket cursor is in `app/RacketCursor.tsx`.
+
+Images are stored in `public/`, including event emblems in `public/sport-images/` and contact photos in `public/contact-pics/`. Event emblems use static imports in `app/data/events.ts` so updated files receive new asset URLs. If an image is renamed or moved, update its import or path.
+
+The countdown uses the local DSEG7 Classic font in `app/fonts/`; its licence is included alongside it. Other fonts are configured in `app/layout.tsx`.
