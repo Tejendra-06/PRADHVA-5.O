@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { DM_Sans, Space_Grotesk } from "next/font/google";
 import localFont from "next/font/local";
+import RacketCursor from "./RacketCursor";
 import "./globals.css";
 
 const bodyFont = DM_Sans({
@@ -28,8 +29,12 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${bodyFont.variable} ${displayFont.variable} ${digitalFont.variable}`}>
-      <body>{children}</body>
+    <html lang="en" data-scroll-behavior="smooth" className={`${bodyFont.variable} ${displayFont.variable} ${digitalFont.variable}`}>
+      <body>
+        <div className="site-grid" aria-hidden="true" />
+        <RacketCursor />
+        {children}
+      </body>
     </html>
   );
 }

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="200" height="200" viewBox="0 0 200 200" fill="none" stroke="#fff" stroke-opacity=".035" stroke-width=".8" stroke-linejoin="round">
+  <path d="M0 100 22.57 50H77.43L100 100 50 122.57Z" fill="#fff" fill-opacity=".025" stroke="none"/>
+  <path d="M0 0 22.57 50 0 100M100 0 77.43 50 100 100M22.57 50h54.86"/>
+  <path d="M100 0 150 22.57 200 0M100 100 150 77.43 200 100M150 22.57v54.86"/>
+  <path d="M0 100 50 122.57 100 100M0 200 50 177.43 100 200M50 122.57v54.86"/>
+  <path d="M100 100 122.57 150 100 200M200 100 177.43 150 200 200M122.57 150h54.86"/>
+</svg>

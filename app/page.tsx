@@ -1,11 +1,11 @@
 "use client";
 
 import Image from "next/image";
-import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import Link from "next/link";
+import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, useInView, type Variants } from "motion/react";
 import instituteLogo from "../public/IIIT Kottayam Logo.jpg";
 import pradhvaLogo from "../public/pradhva-logo.png";
-import RacketCursor from "./RacketCursor";
 
 import { tabs } from "./data/navigation";
 import { houses, houseWhatsAppLinks } from "./data/houses";
@@ -83,17 +83,19 @@ function Arrow({ diagonal = false }: { diagonal?: boolean }) {
 }
 
 function ContactIcon({ type }: { type: "email" | "phone" }) {
+  const gradientId = useId();
   return (
     <svg
       className="contact-icon"
       viewBox="0 0 24 24"
       fill="none"
-      stroke="currentColor"
+      stroke={`url(#${gradientId})`}
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
       aria-hidden="true"
     >
+      <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#ffc05c" /><stop offset="48%" stopColor="#ff9148" /><stop offset="100%" stopColor="#e85b35" /></linearGradient></defs>
       {type === "email" ? (
         <>
           <rect x="3" y="5" width="18" height="14" rx="2" />
@@ -103,6 +105,30 @@ function ContactIcon({ type }: { type: "email" | "phone" }) {
         <path d="M6.7 3.5 9.5 6.3 7.8 8.7a15 15 0 0 0 7.5 7.5l2.4-1.7 2.8 2.8-1.5 3c-.4.8-1.3 1.2-2.2 1a20 20 0 0 1-14-14c-.2-.9.2-1.8 1-2.2l2.9-1.6Z" />
       )}
     </svg>
+  );
+}
+
+function CopyableContact({ value, type }: { value: string; type: "email" | "phone" }) {
+  const [status, setStatus] = useState("");
+  const href = type === "email" ? `mailto:${value}` : `tel:${value.replace(/\s/g, "")}`;
+
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setStatus("Copied");
+    } catch {
+      setStatus("Copy failed. Select the text to copy.");
+    }
+  };
+
+  return (
+    <span className="copyable-contact">
+      <a className="copyable-value" href={href}>{value}</a>
+      <button className="copy-contact-button" type="button" onClick={copy} aria-label={`Copy ${type === "email" ? "email address" : "phone number"}: ${value}`} title={status || "Copy"}>
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{status === "Copied" ? <path d="m5 12 5 5 9-10" /> : <><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2" /></>}</svg>
+      </button>
+      <span className="sr-only" role="status">{status}</span>
+    </span>
   );
 }
 
@@ -274,14 +300,13 @@ export default function Home() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <RacketCursor />
       <header className="site-header">
         <a href="#home" className="brand" aria-label="Pradhva 5.0 home">
           <span className="brand-mark">
             <Image src={pradhvaLogo} alt="" width={52} height={52} />
           </span>
           <span className="brand-name">
-            PRADHVA <b>5<AnimatedBallDot />O</b>
+            PRADHVA <b><span className="brand-edition-digit">5</span><AnimatedBallDot /><span className="brand-edition-digit">O</span></b>
           </span>
         </a>
 
@@ -294,6 +319,13 @@ export default function Home() {
               aria-current={active === tab ? "location" : undefined}
             >
               {tab}
+              <AnimatePresence initial={false}>
+                {active === tab && (
+                  <motion.span className="nav-active-piece" aria-hidden="true" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.25 }}>
+                    <Image src="/sport-images/chess-piece.jpg" alt="" width={12} height={12} />
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </a>
           ))}
         </nav>
@@ -416,16 +448,17 @@ export default function Home() {
 
             <div className="event-grid">
               {events.map((event) => (
-                <article
+                <Link
                   className="event-card"
                   key={event.name}
+                  href={`/events/${event.slug}`}
                 >
                   <Image className="event-emblem" src={event.emblem} alt="" width={160} height={160} />
                   <div className="event-card-content">
                     <h3>{event.name}</h3>
-                    <span className="event-soon">COMING SOON</span>
+                    <span className="event-view">VIEW <span aria-hidden="true">↗</span></span>
                   </div>
-                </article>
+                </Link>
               ))}
             </div>
           </motion.div>
@@ -569,7 +602,7 @@ export default function Home() {
                         <ContactIcon type="email" />
                         <span className="sr-only">Email: </span>
                         {contact.email ? (
-                          <a href={`mailto:${contact.email}`}>{contact.email}</a>
+                          <CopyableContact value={contact.email} type="email" />
                         ) : (
                           <b>To be announced</b>
                         )}
@@ -578,7 +611,11 @@ export default function Home() {
                         <span className="contact-field">
                           <ContactIcon type="phone" />
                           <span className="sr-only">Phone: </span>
-                          <b>To be announced</b>
+                          {contact.phone ? (
+                            <CopyableContact value={contact.phone} type="phone" />
+                          ) : (
+                            <b>To be announced</b>
+                          )}
                         </span>
                       )}
                     </div>
@@ -626,7 +663,7 @@ export default function Home() {
                 <div className="house-captain" key={role}>
                   <span>{role}</span>
                   <strong>{name}</strong>
-                  <a href={`tel:${phone.replace(/\s/g, "")}`}>{phone}</a>
+                  <CopyableContact value={phone} type="phone" />
                 </div>
               ))}
             </div>

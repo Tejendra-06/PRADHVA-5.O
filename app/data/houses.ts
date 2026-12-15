@@ -15,7 +15,7 @@ export const houses = [
     captains: [
       ["Captain (Boys)", "Chandru", "+91 90722 34919"],
       ["Captain (Girls)", "Akshara S R", "+91 80892 12473"],
-      ["Vice Captain (Boys)", "Srinu", "+91 72887 893415"],
+      ["Vice Captain (Boys)", "Srinu", "+91 72878 93415"],
       ["Vice Captain (Girls)", "Fiona", "+91 70121 19247"],
     ],
   },
@@ -23,7 +23,7 @@ export const houses = [
     name: "Green",
     color: "#00d30e",
     captains: [
-      ["Captain (Boys)", "Akash Yadav", "+91 91644 00162"],
+      ["Captain (Boys)", "Akash Yadav", "+91 96164 00162"],
       ["Captain (Girls)", "Anupama", "+91 85477 51366"],
       ["Vice Captain (Boys)", "Megansh", "+91 95150 04653"],
       ["Vice Captain (Girls)", "Dhanishta", "+91 96293 12015"],
