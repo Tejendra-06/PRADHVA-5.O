@@ -1641,7 +1641,6 @@ html:has(.category-page) {
 
 .category-back {
   display: inline-flex;
-  align-self: flex-start;
   flex: none;
   align-items: center;
   color: var(--color-text-muted);
@@ -1654,6 +1653,7 @@ html:has(.category-page) {
   display: flex;
   flex: none;
   flex-wrap: wrap;
+  align-items: center;
   justify-content: space-between;
   gap: 4px 16px;
 }
@@ -2512,6 +2512,27 @@ footer a:hover {
     font-size: 11px;
   }
 
+  /* The emblem sits above the name: beside it, long names ran out of the card. */
+  .event-card {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .event-emblem {
+    flex: 1 1 0;
+    width: auto;
+    max-width: 50%;
+    min-height: 0;
+    height: auto;
+    object-position: left center;
+  }
+
+  .event-card-content {
+    flex: none;
+    width: 100%;
+  }
+
   .house-card {
     padding: 12px;
   }
@@ -2587,17 +2608,15 @@ footer a:hover {
   }
 
   .house-grid {
-    display: flex;
-    overflow-x: auto;
-    padding-bottom: 9px;
-    scroll-snap-type: x mandatory;
-    scrollbar-width: thin;
+    gap: 8px;
   }
 
   .house-card {
-    flex: 0 0 clamp(160px, 31vw, 230px);
-    height: clamp(240px, 41vh, 340px);
-    scroll-snap-align: start;
+    height: 240px;
+  }
+
+  .house-card h3 {
+    font-size: 20px;
   }
 
   .event-card {
@@ -2778,23 +2797,39 @@ footer a:hover {
     font-size: 11px;
   }
 
+  /* Three houses, then two centred below, so all five are in view. */
+  .house-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
   .house-card {
-    flex-basis: 55vw;
-    height: min(43vh, 330px);
+    grid-column: span 2;
+    height: clamp(164px, 25svh, 210px);
+    padding: 12px 10px 8px;
+  }
+
+  .house-card:nth-child(4) {
+    grid-column: 2 / span 2;
   }
 
   .house-card h3 {
-    font-size: 25px;
+    margin-bottom: 8px;
+    font-size: clamp(17px, 5vw, 21px);
+  }
+
+  .house-view {
+    padding-top: 8px;
+    font-size: 12px;
   }
 
   .event-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+    gap: 8px;
   }
 
   .event-card {
-    height: clamp(105px, 16vh, 145px);
-    padding: 9px;
+    height: clamp(104px, 19svh, 164px);
+    padding: 12px 12px 12px 16px;
   }
 
   .event-card::before {
@@ -2804,8 +2839,12 @@ footer a:hover {
   }
 
   .event-card h3 {
-    margin-bottom: 8px;
-    font-size: 16px;
+    margin-bottom: 4px;
+    font-size: clamp(15px, 4.6vw, 17px);
+  }
+
+  .event-view {
+    font-size: 12px;
   }
 
   .event-card-spark {
@@ -2874,8 +2913,8 @@ footer a:hover {
   }
 
   .contact-card {
-    grid-template-columns: minmax(96px, 31%) 1fr;
-    min-height: 160px;
+    grid-template-columns: minmax(76px, 25%) 1fr;
+    min-height: clamp(76px, 14svh, 132px);
   }
 
   .contact-photo {
@@ -2895,7 +2934,7 @@ footer a:hover {
   }
 
   .contact-number {
-    font-size: 10px;
+    font-size: 12px;
   }
 
   .contact-info h3 {
@@ -2920,11 +2959,45 @@ footer a:hover {
   }
 
   footer {
-    font-size: 7px;
+    flex-wrap: wrap;
+    gap: 8px 12px;
+    font-size: 11px;
+    letter-spacing: .04em;
   }
 
   footer span:first-child {
+    font-size: 12px;
+  }
+
+  .countdown-label,
+  .panel-index,
+  .status-pill,
+  .standings-top,
+  .standings-top .status-pill,
+  .date-strip small {
+    font-size: 11px;
+  }
+
+  .time-unit>span:last-child {
     font-size: 10px;
+    letter-spacing: .08em;
+  }
+
+  .text-link {
+    font-size: 12px;
+  }
+
+  .podium-panel {
+    height: auto;
+  }
+
+  .status-pill {
+    white-space: nowrap;
+  }
+
+  .standings-podium {
+    flex: none;
+    height: 170px;
   }
 }
 
@@ -3004,5 +3077,456 @@ footer a:hover {
   .event-card,
   .button-primary {
     transition: none;
+  }
+}
+
+/* Where the home page's tabs don't fit side by side, they become a menu. */
+.menu-toggle {
+  display: none;
+}
+
+@media (max-width: 1160px) {
+  .menu-toggle {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 44px;
+    height: 44px;
+    margin-right: -10px;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-card);
+    background: transparent;
+    color: var(--color-text);
+    cursor: pointer;
+  }
+
+  .menu-toggle:hover {
+    color: var(--color-accent);
+  }
+
+  .menu-toggle:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: -2px;
+  }
+
+  .menu-toggle svg {
+    width: 26px;
+    height: 26px;
+  }
+
+  .site-header:has(.menu-toggle) .brand {
+    margin-right: auto;
+  }
+
+  .site-header:has(.menu-toggle) .main-nav {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    display: none;
+    width: min(100%, 320px);
+    height: auto;
+    max-height: calc(100dvh - var(--header-height));
+    margin: 0;
+    padding: 8px 0;
+    overflow: hidden auto;
+    border: solid var(--color-line);
+    border-width: 0 0 1px 1px;
+    background: var(--color-surface);
+    box-shadow: 0 16px 40px rgba(0, 0, 0, .45);
+  }
+
+  .site-header:has(.menu-toggle) .main-nav.is-open {
+    display: block;
+  }
+
+  .site-header:has(.menu-toggle) .main-nav a {
+    display: flex;
+    align-items: center;
+    min-height: 48px;
+    padding: 0 var(--page-gutter);
+    font-size: 14px;
+  }
+
+  .site-header:has(.menu-toggle) .main-nav a:focus-visible {
+    outline-offset: -2px;
+  }
+
+  .site-header:has(.menu-toggle) .main-nav a::before {
+    content: none;
+  }
+
+  .site-header:has(.menu-toggle) .main-nav a.active {
+    background: var(--color-accent-soft);
+  }
+
+  .site-header:has(.menu-toggle) .main-nav a.active::after {
+    inset: 0 auto 0 0;
+    width: 3px;
+    height: auto;
+  }
+
+  .site-header:has(.menu-toggle) .nav-active-piece {
+    position: static;
+    margin-left: 8px;
+  }
+}
+
+/* Phones, either way up, and small tablets: each section is sized below to fit one screen.
+   If enlarged text makes one taller, it grows instead of being cut off. */
+@media (max-width: 800px), (max-height: 500px) {
+  main > section.section {
+    height: auto;
+    min-height: 100svh;
+  }
+
+  main > section.section > .section-inner {
+    max-height: none;
+    overflow: visible;
+  }
+
+  main > section.section > .hero-inner {
+    align-self: stretch;
+    height: auto;
+  }
+}
+
+/* Phones held sideways: about 330px tall once the browser's own bars are taken off. */
+@media (max-height: 500px) and (max-width: 1160px) {
+  :root:has(.menu-toggle) {
+    --header-height: 52px;
+  }
+
+  .brand-mark {
+    width: 38px;
+    height: 38px;
+  }
+
+  .institute-mark {
+    width: 76px;
+    height: 42px;
+  }
+
+  .site-header:has(.menu-toggle) .main-nav a {
+    min-height: 38px;
+  }
+
+  main > section.section {
+    padding-top: calc(var(--header-height) + 8px);
+    padding-bottom: 8px;
+  }
+
+  main > section.hero {
+    padding-block: var(--header-height) 0;
+  }
+
+  .hero-topline {
+    padding-top: 8px;
+  }
+
+  .hero-copy {
+    padding: 0;
+  }
+
+  .hero h1 {
+    margin-top: 4px;
+    font-size: 56px;
+  }
+
+  .countdown-wrap {
+    margin: 8px 0 0;
+  }
+
+  .countdown-label {
+    margin-bottom: 6px;
+  }
+
+  .time-unit {
+    padding: 8px 4px 6px;
+  }
+
+  .time-unit strong {
+    font-size: 36px;
+  }
+
+  .time-unit>span:last-child {
+    margin-top: 4px;
+  }
+
+  .hero-actions {
+    margin-top: 12px;
+  }
+
+  .button-primary {
+    padding: 12px 16px;
+  }
+
+  .section-heading {
+    margin-bottom: 8px;
+  }
+
+  .section-heading h2 {
+    margin-top: 0;
+    font-size: 30px;
+  }
+
+  /* The number sits beside the title, not above it, to save a line. */
+  .section-heading .section-title {
+    display: inline-flex;
+    flex-direction: row-reverse;
+    align-items: baseline;
+    gap: 12px;
+  }
+
+  .placeholder-section h2 {
+    font-size: clamp(34px, 5.5vw, 46px);
+  }
+
+  .house-card {
+    height: clamp(170px, 56svh, 210px);
+    padding: 10px 12px 8px;
+  }
+
+  .house-card h3 {
+    margin-bottom: 6px;
+    font-size: 20px;
+  }
+
+  .house-view {
+    padding-top: 6px;
+  }
+
+  .event-card {
+    flex-direction: row;
+    align-items: center;
+    height: clamp(88px, 28svh, 120px);
+    padding: 8px 8px 8px 12px;
+  }
+
+  .event-emblem {
+    flex: 0 0 clamp(40px, 7vw, 60px);
+    width: clamp(40px, 7vw, 60px);
+    max-width: none;
+  }
+
+  .event-card-content {
+    flex: 1;
+    width: auto;
+  }
+
+  .event-card h3 {
+    margin-bottom: 4px;
+    font-size: clamp(14px, 2.4vw, 17px);
+  }
+
+  .placeholder-panel {
+    height: min(68svh, 260px);
+    min-height: 0;
+    padding: 16px;
+  }
+
+  .podium-panel {
+    height: auto;
+    padding: 12px 16px;
+  }
+
+  .standings-top .status-pill {
+    padding: 4px 8px;
+    white-space: nowrap;
+  }
+
+  .standings-podium {
+    flex: none;
+    height: 124px;
+    margin-top: 4px;
+  }
+
+  .standings-step {
+    font-size: 20px;
+  }
+
+  .standings-list {
+    margin-top: 4px;
+  }
+
+  .standings-row {
+    padding-block: 2px;
+    font-size: 15px;
+  }
+
+  .contact-grid {
+    grid-template-rows: none;
+    gap: 8px;
+    margin-bottom: 8px;
+  }
+
+  .contact-card {
+    grid-template-columns: 72px 1fr;
+  }
+
+  .contact-info {
+    padding: 6px 12px;
+  }
+
+  .contact-info h3 {
+    margin: 2px 0;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .contact-fields,
+  .contact-card:nth-child(-n+2) .contact-fields {
+    gap: 2px;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .contact-field,
+  .contact-card:nth-child(-n+2) .contact-field {
+    padding-top: 2px;
+    font-size: 11px;
+  }
+
+  .contact-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  footer {
+    padding-top: 6px;
+  }
+}
+
+@media (max-width: 560px) {
+  :root:has(.menu-toggle) {
+    --header-height: 60px;
+  }
+
+  .site-header:has(.menu-toggle) {
+    display: flex;
+    gap: 8px;
+    padding-top: 0;
+  }
+
+  .site-header:has(.menu-toggle) .institute-mark {
+    position: static;
+    width: 56px;
+  }
+
+  .site-header:has(.menu-toggle) .brand {
+    gap: 8px;
+  }
+
+  .site-header:has(.menu-toggle) .main-nav {
+    width: 100%;
+    border-width: 0 0 1px;
+  }
+
+  .brand-name {
+    font-size: 13px;
+  }
+
+  .hero-coordinate {
+    display: block;
+    font-size: 12px;
+  }
+}
+
+/* Short phones: the event and contact cards tighten up to share one screen. */
+@media (max-width: 560px) and (max-height: 740px) {
+  .event-card {
+    gap: 4px;
+    padding-block: 8px;
+  }
+
+  .event-card h3 {
+    margin-bottom: 0;
+    line-height: 1.2;
+  }
+
+  main > section.contact-section {
+    padding-top: calc(var(--header-height) + 8px);
+    padding-bottom: 8px;
+  }
+
+  .contact-card {
+    min-height: 68px;
+  }
+
+  .contact-section .section-heading {
+    margin-bottom: 8px;
+  }
+
+  .contact-section .section-heading h2 {
+    margin-top: 2px;
+    font-size: 30px;
+  }
+
+  .contact-grid {
+    gap: 6px;
+    margin-bottom: 8px;
+  }
+
+  .contact-info {
+    padding: 5px 10px;
+  }
+
+  .contact-number {
+    font-size: 11px;
+  }
+
+  .contact-info h3 {
+    margin: 2px 0;
+    font-size: 16px;
+    white-space: nowrap;
+  }
+
+  .contact-fields,
+  .contact-card:nth-child(-n+2) .contact-fields {
+    gap: 2px;
+    margin-top: 0;
+    padding-top: 0;
+  }
+
+  .contact-field,
+  .contact-card:nth-child(-n+2) .contact-field {
+    padding-top: 2px;
+    font-size: 11px;
+  }
+
+  .contact-icon {
+    width: 14px;
+    height: 14px;
+  }
+
+  footer {
+    padding-top: 6px;
+    font-size: 10px;
+  }
+}
+
+/* The smallest phones have no room for the college logo beside Sign in. */
+@media (max-width: 359px) {
+  .site-header:has(.menu-toggle) .institute-mark {
+    display: none;
+  }
+}
+
+@media (hover: none) {
+  /* Nothing to hover, so the arrows are always shown. */
+  .house-view span {
+    visibility: visible;
+  }
+
+  .event-view>span {
+    opacity: 1;
+  }
+
+  /* A larger target for a finger, without moving the text around it. */
+  .copy-contact-button {
+    width: 36px;
+    height: 36px;
+    margin: -8px;
+    padding: 10px;
   }
 }

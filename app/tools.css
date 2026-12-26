@@ -321,8 +321,8 @@ html:has(.tool-page) { scroll-snap-type: none; }
 .form-back .category-back { min-height: 32px; font-size: 12px; }
 .category-topbar-end { display: flex; align-items: center; gap: 16px; }
 .category-topbar-end .category-back { align-self: center; }
-/* Makes room for the button beside the visitor site's seven tabs, which scroll once they no longer fit. */
-@media (min-width: 801px) and (max-width: 1440px) {
+/* Makes room for the button beside the visitor site's seven tabs, which become a menu once they no longer fit. */
+@media (min-width: 1161px) and (max-width: 1440px) {
   .site-header:not(.tool-page *):has(.student-sign-in) .brand-name { font-size: 18px; }
   .site-header:not(.tool-page *):has(.student-sign-in) .main-nav { gap: 14px; }
   .site-header:not(.tool-page *):has(.student-sign-in) .main-nav a { font-size: 11px; }
@@ -332,9 +332,6 @@ html:has(.tool-page) { scroll-snap-type: none; }
 @media (max-width: 680px) { .site-header .mode-switch-verb { display: none; } }
 @media (min-width: 561px) and (max-width: 680px) { .tool-page > .site-header .institute-mark { display: none; } }
 @media (max-width: 400px) { .category-admin .mode-switch-verb { display: none; } }
-@media (max-width: 1160px) {
-  .site-header:not(.tool-page *):has(.student-sign-in) .main-nav { overflow-x: auto; justify-content: flex-start; scrollbar-width: none; }
-}
 
 /* Events overview */
 /* Six across, then even rows of three or two, so every category is always in view. */
@@ -469,9 +466,6 @@ html:has(.tool-page) { scroll-snap-type: none; }
 @media (max-width: 560px) {
   .tool-page .main-nav { justify-content: flex-start; margin: 10px calc(-1 * var(--page-gutter)) 0; }
   .tool-page .main-nav a { font-size: 12px; }
-  /* The phone header has no room beside the logo, so this covers the end of the scrolling tabs. */
-  .site-header .student-sign-in { position: absolute; right: 0; bottom: 0; display: flex; align-items: center; height: 40px; padding: 0 var(--page-gutter) 0 10px; background: var(--color-canvas); }
-  .site-header:not(.tool-page *):has(.student-sign-in) .main-nav { padding-right: 110px; }
   .tool-tabs { grid-template-columns: 1fr auto; }
   .tool-tabs nav { grid-row: 2; grid-column: 1 / -1; }
   .question-top { grid-template-columns: minmax(0, 1fr); }
