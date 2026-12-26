@@ -1,5 +1,7 @@
 import type { CSSProperties, ReactNode } from "react";
+import StudentSignIn from "../StudentSignIn";
 import { sportIcons } from "../data/visuals";
+import "../tools.css";
 
 export default function EventsLayout({ children }: { children: ReactNode }) {
   return (
@@ -18,9 +20,13 @@ export default function EventsLayout({ children }: { children: ReactNode }) {
           ))}
         </div>
         <div className="category-inner">
-          {/* A document navigation resets the landing page's scroll-snap state. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/#events" className="category-back">← BACK TO EVENTS</a>
+          <div className="category-topbar">
+            {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- A document navigation resets the landing page's scroll-snap state. */}
+            <a href="/#events" className="category-back">← BACK TO EVENTS</a>
+            <div className="category-topbar-end">
+              <StudentSignIn />
+            </div>
+          </div>
           {children}
         </div>
       </div>

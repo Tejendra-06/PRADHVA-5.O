@@ -44,7 +44,7 @@ html::-webkit-scrollbar {
   display: none;
 }
 
-html:has(.house-dialog[open]) {
+html:has(dialog[open]) {
   overflow: hidden;
 }
 
@@ -156,9 +156,8 @@ a:focus-visible {
   align-items: center;
   gap: 24px;
   padding: 0 var(--page-gutter);
-  background: rgba(16, 18, 19, .94);
+  background: var(--color-canvas);
   border-bottom: 1px solid var(--color-line);
-  backdrop-filter: blur(16px);
 }
 
 .brand {
@@ -186,6 +185,15 @@ a:focus-visible {
 .brand-name b,
 .header-edition span {
   color: var(--color-accent);
+}
+
+/* The 3D "5.O", or one of its characters, in a line of text. */
+.edition-3d {
+  display: inline-block;
+  width: auto;
+  height: .86em;
+  margin-inline: .04em;
+  vertical-align: -.09em;
 }
 
 .brand-edition-digit {
@@ -228,6 +236,29 @@ a:focus-visible {
   height: 100%;
   object-fit: contain;
   mix-blend-mode: screen;
+}
+
+.header-admin {
+  flex: none;
+  padding: 8px 14px;
+  white-space: nowrap;
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-card);
+  color: var(--color-accent);
+  font-size: 12px;
+  font-weight: 750;
+  letter-spacing: .11em;
+  text-transform: uppercase;
+  transition: background-color var(--motion-quick), color var(--motion-quick);
+}
+
+.header-admin:hover {
+  background: rgba(241, 118, 75, .24);
+}
+
+.header-admin:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 2px;
 }
 
 .main-nav a {
@@ -396,6 +427,11 @@ a:focus-visible {
   letter-spacing: var(--tracking-label);
   text-transform: uppercase;
 }
+
+/* Only as wide as the title, so the number starts at its first letter wherever the title sits. */
+.section-title { display: inline-grid; justify-items: start; vertical-align: top; }
+/* Matches the blank sliver before the title's first letter, which grows with the title. */
+.section-title .eyebrow { margin-left: clamp(1px, .26vw, 4px); }
 
 .arrow {
   font-size: 19px;
@@ -685,14 +721,12 @@ a:focus-visible {
 
 .version {
   position: absolute;
-  top: -.03em;
-  margin-left: .12em;
-  color: var(--color-accent);
-  font-family: var(--font-body);
-  font-size: clamp(15px, .22em, 24px);
-  font-weight: 850;
-  letter-spacing: -.05em;
-  text-shadow: none;
+  top: -.09em;
+  left: 100%;
+  width: .52em;
+  max-width: none;
+  height: auto;
+  margin-left: .07em;
 }
 
 .animated-ball-dot {
@@ -1098,8 +1132,13 @@ a:focus-visible {
   pointer-events: none;
 }
 
+/* Fills the space above the name, so the two read as one badge. */
 .house-emblem .house-shirt {
-  position: relative;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  max-width: none;
+  height: 100%;
 }
 
 .house-shirt {
@@ -1110,7 +1149,8 @@ a:focus-visible {
 }
 
 .house-card h3 {
-  margin: 0 0 10px;
+  margin: 0 0 14px;
+  text-align: center;
   font-family: var(--font-display);
   font-size: clamp(23px, 2.6vw, 34px);
   font-weight: 700;
@@ -1152,25 +1192,25 @@ a:focus-visible {
   outline: none;
 }
 
+/* Not opacity: the button's gradient text would still paint the arrow. */
 .house-view span {
   font-size: 18px;
-  opacity: 0;
-  transition: opacity var(--motion-quick);
+  visibility: hidden;
 }
 
 .house-card:hover .house-view span,
 .house-card:has(.house-view:focus-visible:not(.focus-returned)) .house-view span {
-  opacity: 1;
+  visibility: visible;
 }
 
 @media (hover: hover) and (pointer: fine) {
 
-  html.racket-cursor-active:has(.house-dialog[open]),
-  html.racket-cursor-active:has(.house-dialog[open]) * {
+  html.racket-cursor-active:has(dialog[open]),
+  html.racket-cursor-active:has(dialog[open]) * {
     cursor: url('/sport-images/badminton-racket-pointer.png') 8 16, auto !important;
   }
 
-  html:has(.house-dialog[open]) .racket-cursor {
+  html:has(dialog[open]) .racket-cursor {
     opacity: 0;
   }
 }
@@ -1269,7 +1309,6 @@ a:focus-visible {
 }
 
 .house-dialog-shirt {
-  --shirt-detail: #1c2020;
   display: grid;
   place-items: center;
   flex: 0 0 clamp(68px, 12vh, 100px);
@@ -1611,6 +1650,20 @@ html:has(.category-page) {
   letter-spacing: .12em;
 }
 
+.category-topbar {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 16px;
+}
+
+.category-admin {
+  color: var(--color-accent);
+  white-space: pre;
+  text-transform: uppercase;
+}
+
 .category-back:hover {
   color: var(--color-accent);
 }
@@ -1730,96 +1783,114 @@ html:has(.category-page) {
 
 .category-card {
   position: relative;
-  isolation: isolate;
   counter-increment: event;
-  overflow: hidden;
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  min-height: clamp(100px, 19vh, 170px);
-  padding: 16px;
-  background: radial-gradient(ellipse at 100% 0%, rgba(241, 118, 75, .07), transparent 55%), linear-gradient(145deg, rgba(42, 45, 45, .97), rgba(26, 29, 30, .98));
-  border: 1px solid rgba(244, 241, 235, .12);
-  border-radius: 7px;
-  box-shadow: inset 0 1px rgba(255, 255, 255, .04);
-  transition: border-color var(--motion-quick), box-shadow var(--motion-quick), translate var(--motion-quick);
+  gap: 16px;
+  min-width: 0;
+  padding: 16px 20px;
+  background: linear-gradient(140deg, rgba(241, 118, 75, .09), transparent 55%), linear-gradient(140deg, #282b2b, #1d2021 75%);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  transition: border-color var(--motion-quick);
 }
 
+/* The same gradient edge as the home page's event cards. */
 .category-card::before {
   content: "";
   position: absolute;
-  top: 0;
-  left: 16px;
-  width: 38px;
-  height: 2px;
-  background: linear-gradient(90deg, #ffc05c, #f1764b);
-  border-radius: 0 0 2px 2px;
+  inset: 0 auto 0 0;
+  width: 3px;
+  border-radius: 3px 0 0 3px;
+  background: linear-gradient(180deg, #ffc05c, #ff9148 48%, #e85b35);
 }
+
+/* Open events differ only in their button and dot, so the page stays calm when all of them are open. */
+.category-card.is-open:hover { border-color: rgba(241, 118, 75, .55); }
 
 .category-card::after {
   content: counter(event, decimal-leading-zero);
   position: absolute;
-  z-index: -1;
-  right: 10px;
-  bottom: 26px;
-  color: transparent;
+  top: 16px;
+  right: 20px;
+  background: linear-gradient(180deg, #ffc05c, #ff9148 48%, #e85b35);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
   font-family: var(--font-display);
-  font-size: clamp(56px, 7vw, 96px);
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: -.08em;
-  line-height: 1;
-  -webkit-text-stroke: 1px rgba(244, 241, 235, .11);
-  transition: -webkit-text-stroke-color var(--motion-quick);
+  line-height: 1.2;
 }
 
-.category-card:hover::after {
-  -webkit-text-stroke-color: rgba(241, 118, 75, .45);
-}
+.category-card-title { min-width: 0; padding-right: 40px; }
 
-.category-card:hover {
-  border-color: rgba(241, 118, 75, .55);
-  box-shadow: 0 12px 28px rgba(0, 0, 0, .2), inset 0 1px rgba(255, 255, 255, .06);
-  translate: 0 -2px;
-}
-
-.category-card h3 {
+.category-card-title h3 {
   margin: 0;
-  font-family: var(--font-body);
-  font-size: clamp(17px, 1.4vw, 20px);
+  font-family: var(--font-display);
+  font-size: 24px;
   font-weight: 700;
-  letter-spacing: -.02em;
+  letter-spacing: -.03em;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
 }
 
-/* The division toggle drops below the name when a card is too narrow. */
-.category-card-heading { display: flex; flex-wrap: wrap;align-items: flex-start; justify-content: space-between; gap: 8px; min-width: 0; }
-.category-card-heading h3 { min-width: 0; overflow-wrap: anywhere; }
-.event-division { display: inline-flex; flex: none; gap: 2px; padding: 3px; border: 1px solid var(--color-line); border-radius: 999px; background: rgba(0, 0, 0, .18); }
-.event-division button { padding: 5px 9px; border: 0; border-radius: 999px; background: transparent; color: var(--color-text-muted); font-size: 11px; font-weight: 750; cursor: pointer; }
-.event-division button[aria-pressed="true"] { background: var(--color-accent); color: var(--color-canvas); }
-.event-division button:focus-visible { outline: 2px solid var(--color-accent-hover); outline-offset: 2px; }
-
-.category-card>span {
+.category-card-title p {
   display: flex;
   align-items: center;
-  gap: 7px;
-  margin-top: 9px;
-  padding-top: 7px;
-  border-top: 1px solid var(--color-line);
+  gap: 8px;
+  margin: 4px 0 0;
   color: var(--color-text-muted);
-  font-size: 10px;
-  font-weight: 800;
-  letter-spacing: .14em;
+  font-size: 14px;
+  line-height: 1.5;
 }
 
-.category-card>span::before {
+.category-card-title p::before {
   content: "";
-  width: 5px;
-  height: 5px;
   flex: none;
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--color-accent);
   border-radius: 50%;
-  background: var(--color-accent);
-  opacity: .7;
 }
+
+.is-open > .category-card-title p { color: var(--color-text); }
+.is-open > .category-card-title p::before { border-color: var(--color-accent); background: var(--color-accent); }
+
+/* REGISTER drops below the toggle when both don't fit. */
+.category-card-actions { display: flex; flex-wrap: wrap; align-items: stretch; gap: 12px; }
+
+.event-division { display: inline-flex; flex: none; gap: 4px; padding: 4px; border: 1px solid var(--color-line); border-radius: var(--radius-card); background: rgba(0, 0, 0, .22); }
+.event-division button { min-width: 56px; min-height: 32px; padding: 4px 12px; border: 0; border-radius: 3px; background: transparent; color: var(--color-text-muted); font-size: 13px; font-weight: 700; cursor: pointer; transition: background-color var(--motion-quick), color var(--motion-quick); }
+.event-division button:hover { color: var(--color-text); }
+/* Neutral, so REGISTER is the only orange control in the box. */
+.event-division button[aria-pressed="true"] { background: rgba(244, 241, 235, .16); color: var(--color-text); }
+.event-division button:focus-visible { outline: 2px solid var(--color-accent-hover); outline-offset: 2px; }
+
+/* Outlined until pointed at: a page full of solid orange buttons is too bright. */
+.category-register {
+  display: grid;
+  place-items: center;
+  flex: 1 0 auto;
+  min-height: 42px;
+  padding: 8px 16px;
+  border: 1px solid rgba(241, 118, 75, .6);
+  border-radius: var(--radius-card);
+  background: transparent;
+  color: var(--color-accent-hover);
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 800;
+  letter-spacing: .08em;
+  transition: background-color var(--motion-quick), color var(--motion-quick);
+}
+
+.category-register:hover { background: var(--color-accent); color: var(--color-canvas); }
+.category-register:active { filter: brightness(.92); }
+.category-register:focus-visible { outline: 2px solid var(--color-text); outline-offset: 2px; }
+
+.category-notice { margin: 0 0 14px; color: #ff9b8f; font-size: 13px; }
 
 .category-empty {
   margin: 0;
@@ -1839,19 +1910,15 @@ html:has(.category-page) {
   }
 }
 
-@media (max-width: 400px) {
-  .category-card {
-    min-height: 100px;
-    padding: 10px;
-  }
+@media (max-width: 560px) {
+  .category-grid { grid-template-columns: minmax(0, 1fr); }
+  .event-division button { min-height: 44px; }
+}
 
+@media (max-width: 400px) {
   .category-count {
     font-size: 10px;
     letter-spacing: .08em;
-  }
-
-  .category-card h3 {
-    font-size: 16px;
   }
 }
 
@@ -2441,12 +2508,24 @@ footer a:hover {
     margin-left: auto;
   }
 
+  .main-nav a {
+    font-size: 11px;
+  }
+
   .house-card {
     padding: 12px;
   }
 
   .house-card h3 {
     font-size: 23px;
+  }
+}
+
+@media (max-width: 1000px) {
+  .main-nav {
+    overflow-x: auto;
+    justify-content: flex-start;
+    scrollbar-width: none;
   }
 }
 
@@ -2472,12 +2551,6 @@ footer a:hover {
   .institute-mark {
     width: 82px;
     height: 46px;
-  }
-
-  .main-nav {
-    overflow-x: auto;
-    justify-content: flex-start;
-    scrollbar-width: none;
   }
 
   .main-nav::-webkit-scrollbar {
@@ -2575,6 +2648,14 @@ footer a:hover {
     right: var(--page-gutter);
     width: 65px;
     height: 34px;
+  }
+
+  .header-admin {
+    position: absolute;
+    top: 9px;
+    right: calc(var(--page-gutter) + 75px);
+    padding: 6px 10px;
+    font-size: 11px;
   }
 
   .main-nav {

@@ -6,12 +6,12 @@ The displayed event dates are **29–31 January 2027**. The countdown starts at 
 
 ## Getting started
 
-Install dependencies and start the development server:
+You need Node.js and a PostgreSQL server.
 
-```bash
-npm install
-npm run dev
-```
+1. Run `npm install`.
+2. Copy `.env.example` to `.env.local` and fill it in. The comments there say where each value comes from; `npm run google:token` gets the Google refresh token.
+3. Run `npm run db:setup` to create the database and tables. It is safe to run again.
+4. Run `npm run dev`.
 
 Open [http://localhost:3000](http://localhost:3000).
 
@@ -25,11 +25,22 @@ npm run start  # Start the production server after building
 
 The project uses Next.js, React, TypeScript, Tailwind CSS and Motion.
 
+## Registration
+
+Organisers create forms and link them to events on the `admin` branch, which is deployed separately. This branch is the visitor site and has no admin pages. Both deployments need the same `DATABASE_URL`.
+
+- An event card shows a Register button while its linked form is accepting responses. Boys and Girls can have separate forms.
+- `/forms/<id>` is the form itself. Anyone signed in with an `@iiitkottayam.ac.in` Google account can fill it in, and their email is saved with the response.
+- Each form allows any number of responses per person, one final response, or one that can be changed while the form is open.
+- Every response is saved in PostgreSQL, then copied to the form's Google spreadsheet.
+
+Links are stored against the category slug and event name in `app/data/events.ts`. Keep that file, `app/lib/questions.ts` and `db/schema.sql` the same on both branches.
+
 ## Site content
 
 - **Home:** countdown to the event.
 - **Houses:** five house cards with a panel for captains, points and WhatsApp links. Points currently show zero.
-- **Events:** six sports categories; individual event pages are planned.
+- **Events:** six sports categories; each event can link to a registration form.
 - **Schedule and rules:** placeholders awaiting the final details.
 - **Leaderboard:** sample standings and points; official results are coming soon.
 - **Contact:** faculty and mentor contact cards.

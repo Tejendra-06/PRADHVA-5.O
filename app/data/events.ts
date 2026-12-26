@@ -1,20 +1,51 @@
-import groupGamesEmblem from "../../public/sport-images/group-games-emblem.png";
-import athleticsEmblem from "../../public/sport-images/athletics-emblem.png";
-import indoorGamesEmblem from "../../public/sport-images/indoor-games-emblem.png";
-import powerliftingEmblem from "../../public/sport-images/powerlifting-emblem.png";
-import staffEventsEmblem from "../../public/sport-images/staff-events-emblem.png";
-import esportsEmblem from "../../public/sport-images/e-sports-emblem.png";
+import groupGamesEmblem from "../../public/sport-images/group-games-emblem-3d.webp";
+import athleticsEmblem from "../../public/sport-images/athletics-emblem-3d.webp";
+import indoorGamesEmblem from "../../public/sport-images/indoor-games-emblem-3d.webp";
+import powerliftingEmblem from "../../public/sport-images/powerlifting-emblem-3d.webp";
+import staffEventsEmblem from "../../public/sport-images/staff-events-emblem-3d.webp";
+import esportsEmblem from "../../public/sport-images/e-sports-emblem-3d.webp";
 
 export const events = [
   { name: "Group games", slug: "group-games", emblem: groupGamesEmblem, groups: [{ title: null, items: ["Cricket", "Football", "Kabaddi", "Volleyball", "Throwball", "Basketball", "Kho-kho"] }] },
   { name: "Athletics", slug: "athletics", emblem: athleticsEmblem, groups: [{ title: "Track Events", items: ["Sprint", "Long distance running", "Relay"] }, { title: "Field Events", items: ["Long Jump", "Shot put", "Discuss throw", "Javelin throw"] }] },
-  { name: "Indoor games", slug: "indoor-games", emblem: indoorGamesEmblem, groups: [{ title: null, items: ["Chess", "Carrom", "Table Tennis", "Badminton : Single", "Badminton : Double", "Powerlifting"] }] },
+  { name: "Indoor games", slug: "indoor-games", emblem: indoorGamesEmblem, groups: [{ title: null, items: ["Chess", "Carrom", "Table Tennis", "Badminton : Single", "Badminton : Double", "Badminton : Mixed"] }] },
   { name: "Powerlifting", slug: "powerlifting", emblem: powerliftingEmblem, groups: [{ title: null, items: ["Below 66 kg", "74-83", "83+"] }] },
   { name: "Staff events", slug: "staff-events", emblem: staffEventsEmblem, groups: [{ title: null, items: ["Badminton", "Volleyball", "Cricket", "Football", "Athletics"] }] },
   { name: "E-sports", slug: "e-sports", emblem: esportsEmblem, groups: [] },
 ] as const;
 
-export const boysOnlyEvents: Record<string, readonly string[]> = {
-  "group-games": ["Cricket", "Football", "Kabaddi"],
+/**
+ * Events with a girls' division, by category slug. Listing one here gives it separate Boys and Girls registrations.
+ * Moving an event in or out of this list changes its key, so reassign its form in the admin Events page afterwards.
+ */
+export const girlsEvents: Record<string, readonly string[]> = {
+  "group-games": ["Volleyball", "Throwball", "Basketball", "Kho-kho" ],
+  "indoor-games" : ["Table Tennis", "Carrom", "Badminton : Single", "Badminton : Double"]
 };
 
+const divisions = ["Boys", "Girls"] as const;
+
+/** Identifies one event (and division) in the database. Renaming an event unlinks its form. */
+export function eventKey(slug: string, item: string, division: string | null) {
+  return [slug, item, division].filter(Boolean).join("/");
+}
+
+/** The separately registerable versions of an event: Boys and Girls, or just one. */
+export function eventVariants(slug: string, item: string) {
+  const split = girlsEvents[slug]?.includes(item);
+  return (split ? divisions : [null]).map((division) => ({ item, division, key: eventKey(slug, item, division) }));
+}
+
+/** Every valid event key with a readable name. */
+export const eventLabels = new Map<string, string>(
+  events.flatMap((category) =>
+    category.groups.flatMap((group) =>
+      group.items.flatMap((item) =>
+        eventVariants(category.slug, item).map(({ division, key }) => [
+          key,
+          `${category.name}: ${item}${division ? ` (${division})` : ""}`,
+        ] as const),
+      ),
+    ),
+  ),
+);
