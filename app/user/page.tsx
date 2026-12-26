@@ -4,33 +4,19 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, motion, useInView, type Variants } from "motion/react";
-import instituteLogo from "../public/IIIT Kottayam Logo.jpg";
-import pradhvaLogo from "../public/pradhva-logo.png";
+import edition from "../../public/edition-3d.webp";
+import instituteLogo from "../../public/IIIT Kottayam Logo.jpg";
 
-import { tabs } from "./data/navigation";
-import { houses, houseWhatsAppLinks } from "./data/houses";
-import { events } from "./data/events";
-import { sampleStandings } from "./data/leaderboard";
-import { contacts } from "./data/contacts";
-import { sportIcons, titleBalls } from "./data/visuals";
-
-const backdropItems = tabs.map((_, sectionIndex) =>
-  Array.from({ length: 15 }, (_, index) => {
-    let seed = (sectionIndex + 1) * 104729 + (index + 1) * 15485863;
-    const random = () => {
-      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-      return seed / 0x100000000;
-    };
-
-    return {
-      icon: sportIcons[(sectionIndex * 3 + index * 7) % sportIcons.length],
-      x: (index % 6 + .1 + random() * .8) * (100 / 6),
-      y: (Math.floor(index / 6) + .1 + random() * .8) * 20,
-      size: 24 + random() * 20,
-      angle: random() * 100 - 50,
-    };
-  }),
-);
+import Brand from "../Brand";
+import ModeSwitch from "../ModeSwitch";
+import SportBackdrop from "../SportBackdrop";
+import StudentSignIn from "../StudentSignIn";
+import HouseShirt from "./HouseShirt";
+import { tabs } from "../data/navigation";
+import { houses, houseWhatsAppLinks } from "../data/houses";
+import { events } from "../data/events";
+import { sampleStandings } from "../data/leaderboard";
+import { contacts } from "../data/contacts";
 
 const eventStart = new Date("2027-01-29T00:00:00+05:30").getTime();
 const ease: [number, number, number, number] = [0.22, 1, 0.36, 1];
@@ -132,61 +118,6 @@ function CopyableContact({ value, type }: { value: string; type: "email" | "phon
   );
 }
 
-function HouseShirt() {
-  return (
-    <svg className="house-shirt" viewBox="0 0 240 200" fill="none" aria-hidden="true">
-      <path d="M83 18 62 24 12 75l27 34 22-16v91h118V93l22 16 27-34-50-51-21-6c-4 20-18 30-37 30S87 38 83 18Z" fill="currentColor" />
-      <path d="M86 18c9 7 20 10 34 10s25-3 34-10c-4 15-16 23-34 23S90 33 86 18Z" fill="currentColor" />
-      <path d="M20 69 47 103M220 69l-27 34M61 177h118" stroke="var(--shirt-detail, var(--color-surface-raised))" strokeWidth="3" />
-    </svg>
-  );
-}
-
-function AnimatedBallDot() {
-  return (
-    <>
-      <span className="sr-only">.</span>
-      <span className="animated-ball-dot" aria-hidden="true">
-        {titleBalls.map((ball) => (
-          <Image
-            key={ball}
-            src={`/sport-images/${ball}`}
-            alt=""
-            width={32}
-            height={32}
-            className="animated-ball"
-          />
-        ))}
-      </span>
-    </>
-  );
-}
-
-function SportBackdrop({ sectionIndex }: { sectionIndex: number }) {
-  return (
-    <div className="sport-backdrop" aria-hidden="true">
-      {backdropItems[sectionIndex].map((item, index) => {
-        const image = `url("/sport-icons/${item.icon}")`;
-
-        return (
-          <span
-            key={index}
-            className="sport-backdrop-icon"
-            style={{
-              left: `${item.x}%`,
-              top: `${item.y}%`,
-              "--icon-size": `${item.size}px`,
-              "--icon-angle": `${item.angle}deg`,
-              maskImage: image,
-              WebkitMaskImage: image,
-            } as CSSProperties}
-          />
-        );
-      })}
-    </div>
-  );
-}
-
 function RollingNumber({ value }: { value: string }) {
   return (
     <span className="rolling-window" aria-hidden="true">
@@ -217,6 +148,16 @@ function OrbitTitle({ children }: { children: ReactNode }) {
   );
 }
 
+/** A section's title, with its number starting at the title's first letter. */
+function SectionTitle({ number, children }: { number: string; children: ReactNode }) {
+  return (
+    <div className="section-title">
+      <span className="eyebrow">{number}</span>
+      <h2><OrbitTitle>{children}</OrbitTitle></h2>
+    </div>
+  );
+}
+
 function SectionHeading({
   number,
   title,
@@ -227,8 +168,7 @@ function SectionHeading({
   return (
     <div className="section-heading">
       <div>
-        <span className="eyebrow">{number}</span>
-        <h2><OrbitTitle>{title}</OrbitTitle></h2>
+        <SectionTitle number={number}>{title}</SectionTitle>
       </div>
     </div>
   );
@@ -302,12 +242,7 @@ export default function Home() {
     <MotionConfig reducedMotion="user">
       <header className="site-header">
         <a href="#home" className="brand" aria-label="Pradhva 5.0 home">
-          <span className="brand-mark">
-            <Image src={pradhvaLogo} alt="" width={52} height={52} />
-          </span>
-          <span className="brand-name">
-            PRADHVA <b><span className="brand-edition-digit">5</span><AnimatedBallDot /><span className="brand-edition-digit">O</span></b>
-          </span>
+          <Brand />
         </a>
 
         <nav className="main-nav" aria-label="Main navigation">
@@ -329,6 +264,8 @@ export default function Home() {
             </a>
           ))}
         </nav>
+        <StudentSignIn />
+        <Link href="/admin" className="header-admin" aria-label="Go to admin"><ModeSwitch to="admin" /></Link>
         <div className="institute-mark">
           <Image
             src={instituteLogo}
@@ -352,13 +289,13 @@ export default function Home() {
 
           <motion.div key="float-up" className="section-inner hero-inner" variants={floatUp}>
             <div className="hero-topline">
-              <span className="hero-coordinate">29—31 JANUARY 2027 · IST</span>
+              <span className="hero-coordinate">29—31 JANUARY 2027</span>
             </div>
 
             <div className="hero-copy">
               <h1>
                 PRADHVA
-                <span className="version">5.O</span>
+                <Image className="version" src={edition} alt="5.O" sizes="80px" loading="eager" />
               </h1>
 
               <div className="countdown-wrap">
@@ -475,8 +412,7 @@ export default function Home() {
           <SportBackdrop sectionIndex={3} />
           <motion.div key="float-up" className="section-inner placeholder-layout" variants={floatUp}>
             <div>
-              <span className="eyebrow">03 / 06</span>
-              <h2><OrbitTitle>SCHEDULE</OrbitTitle></h2>
+              <SectionTitle number="03 / 06">SCHEDULE</SectionTitle>
               <div className="date-strip">
                 <span>29</span>
                 <span>30</span>
@@ -506,8 +442,7 @@ export default function Home() {
           <SportBackdrop sectionIndex={4} />
           <motion.div key="float-up" className="section-inner placeholder-layout" variants={floatUp}>
             <div>
-              <span className="eyebrow">04 / 06</span>
-              <h2><OrbitTitle>LEADERBOARD</OrbitTitle></h2>
+              <SectionTitle number="04 / 06">LEADERBOARD</SectionTitle>
             </div>
 
             <div className="placeholder-panel podium-panel">
@@ -540,8 +475,7 @@ export default function Home() {
           <SportBackdrop sectionIndex={5} />
           <motion.div key="float-up" className="section-inner placeholder-layout" variants={floatUp}>
             <div>
-              <span className="eyebrow">05 / 06</span>
-              <h2><OrbitTitle>RULES</OrbitTitle></h2>
+              <SectionTitle number="05 / 06">RULES</SectionTitle>
             </div>
 
             <div className="placeholder-panel rules-panel">
@@ -625,7 +559,7 @@ export default function Home() {
             </div>
 
             <footer>
-              <span>PRADHVA <b>5.O</b></span>
+              <span>PRADHVA <Image className="edition-3d" src={edition} alt="5.O" sizes="48px" /></span>
               <span>Created by <b>Hp2006dec10</b></span>
               <a href="#home">BACK TO TOP ↑</a>
             </footer>

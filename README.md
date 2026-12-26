@@ -6,12 +6,12 @@ The displayed event dates are **29–31 January 2027**. The countdown starts at 
 
 ## Getting started
 
-Install dependencies and start the development server:
+You need Node.js and a PostgreSQL server.
 
-```bash
-npm install
-npm run dev
-```
+1. Run `npm install`.
+2. Copy `.env.example` to `.env.local` and fill it in. The comments there say where each value comes from; `npm run google:token` gets the Google refresh token.
+3. Run `npm run db:setup` to create the database and tables. It is safe to run again.
+4. Run `npm run dev`.
 
 Open [http://localhost:3000](http://localhost:3000).
 
@@ -25,11 +25,32 @@ npm run start  # Start the production server after building
 
 The project uses Next.js, React, TypeScript, Tailwind CSS and Motion.
 
+## Admin mode and registration forms
+
+On this branch `/` opens admin mode at `/admin`, and the visitor site is at `/user`. **Go to admin** and **Go to site** in the top bars switch between them.
+
+When this branch is deployed at `admin-NAME.vercel.app`, the Go to site button and copied responder links go to `NAME.vercel.app` instead. Both deployments need the same `DATABASE_URL`.
+
+Organisers unlock admin mode with `ADMIN_PASSWORD`. A browser then stays unlocked for 7 days. Everyone shares that password, and all admins have the same access. After 10 wrong tries in 15 minutes, that network address has to wait; students can submit 10 times a minute each (`app/lib/rateLimit.ts`).
+
+- **Create and edit forms** at `/admin`. Changes save automatically and are live at once.
+- **Responder link** (`/forms/<id>`): anyone signed in with an `@iiitkottayam.ac.in` Google account can fill in the form while it is accepting responses. Their email is saved with the response.
+- **Editor link** (`/admin/forms/<edit key>`): opens the editor once admin mode is unlocked. The edit key is a separate random ID, so a responder link can't be turned into an editor link.
+- **End time:** set in the form's Settings tab, in Indian time. The form then closes by itself. Turning Accepting responses back on after that removes the old end time.
+- **Responses per person:** set in the form's Settings tab: any number, one final response, or one that can be changed while the form is open. People are told apart by their college email. Deleting a response lets that person respond again.
+- **Link a form to an event:** the Events tab of `/admin` lists every event; choose its form there, or use Link to event in the form's Settings tab. Boys and Girls are linked separately. The visitor's event card then shows a Register button that opens the form on its own page, with a link back to the event category.
+- **Responses:** view, delete or download them as CSV from the form's Responses tab.
+- **Google Sheets:** each form gets its own spreadsheet on its first response, in the Drive of the account that made the refresh token. Share it from Google Sheets with whoever needs it. PostgreSQL stays the main record: the Responses tab is rewritten after every change, so keep notes in another tab. Deleting a form leaves its spreadsheet in Drive.
+
+Links are stored against the category slug and event name in `app/data/events.ts`, so renaming an event there unlinks its form.
+
+To move to Supabase, change `DATABASE_URL` (format in `.env.example`) and run `npm run db:setup` again. This creates empty tables; it doesn't copy local data.
+
 ## Site content
 
 - **Home:** countdown to the event.
 - **Houses:** five house cards with a panel for captains, points and WhatsApp links. Points currently show zero.
-- **Events:** six sports categories; individual event pages are planned.
+- **Events:** six sports categories; each event can link to a registration form.
 - **Schedule and rules:** placeholders awaiting the final details.
 - **Leaderboard:** sample standings and points; official results are coming soon.
 - **Contact:** faculty and mentor contact cards.
@@ -47,7 +68,7 @@ Content is grouped in `app/data/`:
 | `contacts.ts` | Contact names, roles, photos and contact details |
 | `visuals.ts` | Decorative sports icons and title images |
 
-The page layout and countdown date are in `app/page.tsx`; styles are in `app/globals.css`. Update the displayed dates in the Home and Schedule sections when changing the countdown date. The custom racket cursor is in `app/RacketCursor.tsx`.
+The page layout and countdown date are in `app/user/page.tsx`; styles are in `app/globals.css`. Update the displayed dates in the Home and Schedule sections when changing the countdown date. The custom racket cursor is in `app/RacketCursor.tsx`.
 
 Images are stored in `public/`, including event emblems in `public/sport-images/` and contact photos in `public/contact-pics/`. Event emblems use static imports in `app/data/events.ts` so updated files receive new asset URLs. If an image is renamed or moved, update its import or path.
 

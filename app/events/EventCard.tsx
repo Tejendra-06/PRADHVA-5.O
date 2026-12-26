@@ -1,23 +1,38 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
+import type { Registration } from "../lib/forms";
 
-export default function EventCard({ name, showDivision }: { name: string; showDivision: boolean }) {
-  const [division, setDivision] = useState<"Boys" | "Girls">("Boys");
+export type EventVariant = { division: string | null; key: string; registration: Registration | null };
+
+export default function EventCard({ name, variants }: { name: string; variants: EventVariant[] }) {
+  // Starts on a division that can be registered for, so an open one isn't hidden behind the toggle.
+  const [selected, setSelected] = useState(() => Math.max(0, variants.findIndex((variant) => variant.registration?.open)));
+  const { key, division, registration } = variants[selected];
+  const split = variants.length > 1;
 
   return (
-    <article className="category-card">
-      <div className="category-card-heading">
+    <article className={`category-card${registration?.open ? " is-open" : ""}`}>
+      <div className="category-card-title">
         <h3>{name}</h3>
-        {showDivision && (
-          <div className="event-division" role="group" aria-label={`${name} division`}>
-            {(["Boys", "Girls"] as const).map((option) => (
-              <button key={option} type="button" aria-pressed={division === option} onClick={() => setDivision(option)}>{option}</button>
-            ))}
-          </div>
-        )}
+        <p aria-live="polite">{registration ? (registration.open ? "Registration open" : "Registration closed") : "Coming soon"}</p>
       </div>
-      <span>COMING SOON</span>
+      {(split || registration?.open) && (
+        <div className="category-card-actions">
+          {split && (
+            <div className="event-division" role="group" aria-label={`${name} division`}>
+              {variants.map((variant, index) => (
+                <button key={variant.key} type="button" aria-pressed={index === selected} onClick={() => setSelected(index)}>{variant.division}</button>
+              ))}
+            </div>
+          )}
+          {registration?.open && (
+            <Link className="category-register" href={`/forms/${registration.formId}?event=${encodeURIComponent(key)}`}
+              aria-label={`Register for ${name}${division ? ` (${division})` : ""}`}>REGISTER</Link>
+          )}
+        </div>
+      )}
     </article>
   );
 }

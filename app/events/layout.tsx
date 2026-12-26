@@ -1,5 +1,9 @@
+import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
+import ModeSwitch from "../ModeSwitch";
+import StudentSignIn from "../StudentSignIn";
 import { sportIcons } from "../data/visuals";
+import "../tools.css";
 
 export default function EventsLayout({ children }: { children: ReactNode }) {
   return (
@@ -18,9 +22,14 @@ export default function EventsLayout({ children }: { children: ReactNode }) {
           ))}
         </div>
         <div className="category-inner">
-          {/* A document navigation resets the landing page's scroll-snap state. */}
-          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
-          <a href="/#events" className="category-back">← BACK TO EVENTS</a>
+          <div className="category-topbar">
+            {/* A document navigation resets the landing page's scroll-snap state. */}
+            <a href="/user#events" className="category-back">← BACK TO EVENTS</a>
+            <div className="category-topbar-end">
+              <Link href="/admin" className="category-back category-admin" aria-label="Go to admin"><ModeSwitch to="admin" /></Link>
+              <StudentSignIn />
+            </div>
+          </div>
           {children}
         </div>
       </div>
