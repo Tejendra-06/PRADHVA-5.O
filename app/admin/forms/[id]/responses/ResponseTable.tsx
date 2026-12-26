@@ -61,9 +61,9 @@ export default function ResponseTable({ formId, questions, first }: { formId: st
         <tbody>
           {rows.map((response) => (
             <tr key={response.id}>
-              <td>{formatDate(response.created_at)}{response.edited_at && <span className="tool-muted"><br />Changed {formatDate(response.edited_at)}</span>}</td>
-              <td>{response.email}</td>
-              {questions.map((question) => <td key={question.id}>{formatAnswer(response.answers[question.id])}</td>)}
+              <td data-label="Submitted">{formatDate(response.created_at)}{response.edited_at && <span className="tool-muted"><br />Changed {formatDate(response.edited_at)}</span>}</td>
+              <td data-label="Email">{response.email}</td>
+              {questions.map((question) => <td data-label={questionTitle(question)} key={question.id}>{formatAnswer(response.answers[question.id])}</td>)}
               <td><ActionButton danger icon="trash" label="Delete response" confirm={{ title: "Delete this response?", text: "This can’t be undone." }} action={() => remove(response.id)} /></td>
             </tr>
           ))}

@@ -8,10 +8,24 @@ type Firebase = { auth: Auth; sdk: typeof import("firebase/auth") };
 
 let loading: Promise<Firebase> | undefined;
 
+const RETRY_DELAYS_MS = [1000, 2000, 4000];
+
+/** Downloads the Firebase code, trying again after a dropped connection, which is common on phones. */
+async function importFirebase() {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await Promise.all([import("firebase/app"), import("firebase/auth")]);
+    } catch (reason) {
+      if (attempt >= RETRY_DELAYS_MS.length) throw reason;
+      await new Promise((resolve) => setTimeout(resolve, RETRY_DELAYS_MS[attempt]));
+    }
+  }
+}
+
 /** Loads Firebase once, after the page itself, however many places on it ask. */
 function loadFirebase() {
   loading ??= (async () => {
-    const [{ getApps, initializeApp }, sdk] = await Promise.all([import("firebase/app"), import("firebase/auth")]);
+    const [{ getApps, initializeApp }, sdk] = await importFirebase();
     const app = getApps()[0] ?? initializeApp({
       apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY,
       authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN,
@@ -44,7 +58,10 @@ export function useStudent(enabled: boolean) {
         setUser(next?.email && isCollegeEmail(next.email) ? next : null);
         setReady(true);
       });
-    }).catch(() => { if (active) setError("Sign-in couldn’t be loaded. Refresh the page to try again."); });
+    }).catch((reason) => {
+      console.error("Could not load sign-in:", reason);
+      if (active) setError("Sign-in couldn’t be loaded. Refresh the page to try again.");
+    });
     return () => { active = false; unsubscribe?.(); };
   }, [enabled]);
 

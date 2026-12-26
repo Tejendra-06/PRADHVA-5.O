@@ -189,7 +189,27 @@ export default function Home() {
   const heroRef = useRef<HTMLElement>(null);
   const heroVisible = useInView(heroRef, { amount: 0.4, initial: true });
   const [active, setActive] = useState<(typeof tabs)[number]>("Home");
+  const headerRef = useRef<HTMLElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   const [remaining, setRemaining] = useState<ReturnType<typeof getRemaining> | null>(null);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!headerRef.current?.contains(event.target as Node)) setMenuOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape") return;
+      setMenuOpen(false);
+      headerRef.current?.querySelector<HTMLElement>(".menu-toggle")?.focus();
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [menuOpen]);
 
   useEffect(() => {
     const update = () => setRemaining(getRemaining());
@@ -240,16 +260,17 @@ export default function Home() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <header className="site-header">
+      <header className="site-header" ref={headerRef}>
         <a href="#home" className="brand" aria-label="Pradhva 5.0 home">
           <Brand />
         </a>
 
-        <nav className="main-nav" aria-label="Main navigation">
+        <nav className={`main-nav${menuOpen ? " is-open" : ""}`} id="main-nav" aria-label="Main navigation">
           {tabs.map((tab) => (
             <a
               key={tab}
               href={`#${tab.toLowerCase()}`}
+              onClick={() => setMenuOpen(false)}
               className={active === tab ? "active" : ""}
               aria-current={active === tab ? "location" : undefined}
             >
@@ -263,6 +284,8 @@ export default function Home() {
               </AnimatePresence>
             </a>
           ))}
+          {/* Takes over from the link in the bar once the tabs are a menu. */}
+          <Link href="/admin" className="menu-admin" aria-label="Go to admin"><ModeSwitch to="admin" /></Link>
         </nav>
         <StudentSignIn />
         <Link href="/admin" className="header-admin" aria-label="Go to admin"><ModeSwitch to="admin" /></Link>
@@ -274,6 +297,10 @@ export default function Home() {
             height={62}
           />
         </div>
+        {/* Only shown where the tabs don't fit side by side. */}
+        <button className="menu-toggle" type="button" onClick={() => setMenuOpen(!menuOpen)} aria-expanded={menuOpen} aria-controls="main-nav" aria-label={menuOpen ? "Close menu" : "Open menu"}>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true"><path d={menuOpen ? "m6 6 12 12M18 6 6 18" : "M4 7h16M4 12h16M4 17h16"} /></svg>
+        </button>
       </header>
 
       <main>
