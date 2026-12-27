@@ -322,7 +322,7 @@ html:has(.tool-page) { scroll-snap-type: none; }
 .category-topbar-end .category-back { align-self: center; }
 /* Makes room for the button beside the visitor site's seven tabs, which become a menu once they no longer fit. */
 @media (min-width: 1161px) and (max-width: 1440px) {
-  .site-header:not(.tool-page *):has(.student-sign-in) .brand-name { font-size: 18px; }
+  .site-header:not(.tool-page *):has(.student-sign-in) .brand-name { font-size: clamp(18px, 1.6vw, 23px); }
   .site-header:not(.tool-page *):has(.student-sign-in) .main-nav { gap: 14px; }
   .site-header:not(.tool-page *):has(.student-sign-in) .main-nav a { font-size: 11px; }
 }
