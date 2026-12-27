@@ -1,9 +1,29 @@
 "use client";
 
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type MouseEvent, type ReactNode } from "react";
 import Icon, { type IconName } from "./Icon";
 
-/** Holds the less-used actions. Closes on Escape, a click elsewhere, or once a dialog it opened is closed. */
+/** Closes the menu holding this element, if any. Actions call it once they are done. */
+export function closeMenu(element: Element | null) {
+  const menu = element?.closest<HTMLDetailsElement>("details.tool-menu");
+  if (!menu?.open) return;
+  // Focus is on the page itself when the pressed button was disabled while it worked.
+  const hadFocus = menu.contains(document.activeElement) || document.activeElement === document.body;
+  menu.open = false;
+  if (hadFocus) menu.querySelector("summary")?.focus();
+}
+
+/** Opens the menu above its button when it would run off the bottom of the screen and fits up there. */
+function place(menu: HTMLDetailsElement) {
+  menu.classList.remove("is-above");
+  const button = menu.getBoundingClientRect();
+  const below = window.innerHeight - button.bottom;
+  const above = button.top - (document.querySelector(".site-header")?.getBoundingClientRect().bottom ?? 0);
+  const needed = menu.lastElementChild!.getBoundingClientRect().height + 12;
+  menu.classList.toggle("is-above", needed > below && needed <= above);
+}
+
+/** Holds the less-used actions. Closes on Escape, a click elsewhere, or once an action in it, or a dialog it opened, is done. */
 export default function MoreMenu({ label, icon = "more", text, children }: {
   label: string;
   icon?: IconName;
@@ -39,9 +59,17 @@ export default function MoreMenu({ label, icon = "more", text, children }: {
     };
   }, []);
 
+  /** Done by hand, not by the browser, so the menu is in place before it is first drawn. */
+  function toggle(event: MouseEvent) {
+    event.preventDefault();
+    const menu = ref.current!;
+    menu.open = !menu.open;
+    if (menu.open) place(menu);
+  }
+
   return (
     <details className="tool-menu" ref={ref}>
-      <summary className={`tool-button${text ? "" : " is-icon"}`} aria-label={text ? undefined : label} title={label}>{text ? <>{text}<Icon name="chevron" /></> : <Icon name={icon} />}</summary>
+      <summary onClick={toggle} className={`tool-button${text ? "" : " is-icon"}`} aria-label={text ? undefined : label} title={label}>{text ? <>{text}<Icon name="chevron" /></> : <Icon name={icon} />}</summary>
       <div>{children}</div>
     </details>
   );

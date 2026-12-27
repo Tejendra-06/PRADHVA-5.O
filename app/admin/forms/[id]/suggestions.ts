@@ -13,17 +13,19 @@ export function suggestionsFor(eventKeys: string[]): SuggestionGroup[] {
   const students = any || eventKeys.some((key) => !key.startsWith("staff-events/"));
 
   const groups: SuggestionGroup[] = [];
+  if (students) {
+    groups.push({ group: "Common", questions: [{ title: "House", type: "choice", options: houses.map((house) => house.name) }] });
+  }
   if (solo) {
     groups.push({ group: "Solo", questions: [
       { title: "Name", type: "short" },
       ...(students ? [{ title: "Roll no", type: "short", format: "roll", unique: true } as const] : []),
       { title: "Mobile Number", type: "short", format: "phone", unique: true },
-      ...(students ? [{ title: "House", type: "choice", options: houses.map((house) => house.name) } as const] : []),
     ] });
   }
   if (team) {
     groups.push({ group: "Team", questions: [
-      { title: "Team Name", type: "short" },
+      { title: "Captain Name", type: "short" },
       ...(students ? [{ title: "Captain Roll No", type: "short", format: "roll", unique: true } as const] : []),
       { title: "Captain Mobile Number", type: "short", format: "phone", unique: true },
       { title: "Team players", type: "table", columns: [newColumn("Name"), ...(students ? [{ ...newColumn("Roll no"), format: "roll", unique: true } as const] : [])] },

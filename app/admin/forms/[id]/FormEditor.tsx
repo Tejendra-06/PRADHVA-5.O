@@ -206,7 +206,7 @@ export default function FormEditor({ id, editKey, accepting, settings, suggestio
       <section className="form-suggestions form-block" aria-label="Suggested questions">
         {suggestions.map(({ group, questions: suggested }) => (
           <div className="tool-actions" key={group}>
-            <span className="tool-muted">Suggestions: </span>
+            <span className="tool-muted">Suggestions: ({group})</span>
             {suggested.map((suggestion) => (
               <button className="tool-button" type="button" key={suggestion.title} disabled={isAdded(suggestion.title)} aria-label={`Add ${suggestion.title}`}
                 onClick={(event) => addSuggestion(suggestion, event.currentTarget)}>+ {suggestion.title}</button>

@@ -4,7 +4,7 @@ import { useState, useTransition } from "react";
 import { assignForm } from "./actions";
 import ActionButton from "./ActionButton";
 import { matches } from "./matches";
-import MoreMenu from "./MoreMenu";
+import MoreMenu, { closeMenu } from "./MoreMenu";
 
 type Event = {
   key: string;
@@ -48,7 +48,7 @@ export default function EventLinks({ formId, linked, others }: { formId: string;
           value={search} onChange={(event) => setSearch(event.target.value)} />
         <div className="event-admin-options">
           {found.map(({ key, label, taken }) => (
-            <button className="tool-button" type="button" key={key} disabled={pending || taken !== undefined} onClick={() => link(key)}>
+            <button className="tool-button" type="button" key={key} disabled={pending || taken !== undefined} onClick={(event) => { closeMenu(event.currentTarget); link(key); }}>
               <span>{label}{taken !== undefined && <small>Already has “{taken}”</small>}</span>
             </button>
           ))}

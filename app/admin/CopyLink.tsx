@@ -1,20 +1,23 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type MouseEvent } from "react";
 import Modal from "./Modal";
+import { closeMenu } from "./MoreMenu";
 
 export default function CopyLink({ path, label, forVisitors = false }: { path: string; label: string; forVisitors?: boolean }) {
   const [copied, setCopied] = useState(false);
   const [manual, setManual] = useState("");
 
-  async function copy() {
+  async function copy(event: MouseEvent<HTMLButtonElement>) {
+    const button = event.currentTarget;
     // admin-NAME.vercel.app is the admin deployment; visitors use NAME.vercel.app.
     const origin = forVisitors ? window.location.origin.replace("://admin-", "://") : window.location.origin;
     const url = new URL(path, origin).href;
     try {
       await navigator.clipboard.writeText(url);
       setCopied(true);
-      setTimeout(() => setCopied(false), 1800);
+      // Long enough to read "Copied" before the menu closes.
+      setTimeout(() => { closeMenu(button); setCopied(false); }, 900);
     } catch {
       // The clipboard is unavailable without HTTPS, for example over a local network.
       setManual(url);

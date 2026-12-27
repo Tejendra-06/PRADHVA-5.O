@@ -1,9 +1,10 @@
 "use client";
 
 import { unstable_rethrow } from "next/navigation";
-import { useState, useTransition } from "react";
+import { useRef, useState, useTransition } from "react";
 import Icon, { type IconName } from "./Icon";
 import Modal from "./Modal";
+import { closeMenu } from "./MoreMenu";
 
 /** Runs a server action, asking first when `confirm` is set. */
 export default function ActionButton({ action, label, confirm, danger, icon }: {
@@ -14,6 +15,7 @@ export default function ActionButton({ action, label, confirm, danger, icon }: {
   /** Shows an icon in place of the label. */
   icon?: IconName;
 }) {
+  const button = useRef<HTMLButtonElement>(null);
   const [pending, startTransition] = useTransition();
   const [failed, setFailed] = useState(false);
   const [asking, setAsking] = useState(false);
@@ -23,6 +25,7 @@ export default function ActionButton({ action, label, confirm, danger, icon }: {
       try {
         await action();
         setFailed(false);
+        closeMenu(button.current); // After a failure it stays open, to show what happened.
       } catch (error) {
         unstable_rethrow(error); // A redirect arrives as an error, but is not a failure.
         setFailed(true);
@@ -34,7 +37,7 @@ export default function ActionButton({ action, label, confirm, danger, icon }: {
 
   return (
     <>
-      <button className={`tool-button${danger ? " is-danger" : ""}${icon ? " is-icon" : ""}`} type="button" title={icon && label}
+      <button ref={button} className={`tool-button${danger ? " is-danger" : ""}${icon ? " is-icon" : ""}`} type="button" title={icon && label}
         aria-label={icon && !pending && !failed ? label : undefined} onClick={confirm ? () => { setFailed(false); setAsking(true); } : run} disabled={pending}>
         {pending ? "Working…" : failed ? "Failed. Try again" : icon ? <Icon name={icon} /> : label}
       </button>

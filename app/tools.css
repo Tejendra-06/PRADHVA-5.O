@@ -29,7 +29,8 @@ html:has(.tool-page) { scroll-snap-type: none; }
   background: var(--color-canvas);
 }
 
-.tool-page.is-admin { background: var(--color-tint); }
+/* Fixed, so it covers the screen however long the page is and when a phone browser's bars hide. */
+.tool-page.is-admin::before { content: ""; position: fixed; z-index: -2; inset: 0 0 auto; height: 100lvh; background: var(--color-tint); pointer-events: none; }
 
 /* Stays put behind the page as it scrolls. */
 .tool-page > .sport-backdrop { position: fixed; z-index: -1; }
@@ -311,6 +312,7 @@ html:has(.tool-page) { scroll-snap-type: none; }
 .tool-menu summary { list-style: none; }
 .tool-menu summary::-webkit-details-marker { display: none; }
 .tool-menu > div { position: absolute; z-index: 5; top: calc(100% + 6px); right: 0; display: grid; min-width: 200px; padding: 6px; border: 1px solid var(--color-line-strong); border-radius: 7px; background: var(--color-surface-raised); box-shadow: 0 16px 40px rgba(0, 0, 0, .45); }
+.tool-menu.is-above > div { top: auto; bottom: calc(100% + 6px); }
 .tool-menu > div .tool-button { justify-content: flex-start; border-color: transparent; }
 .tool-menu > div .tool-button:hover:not(:disabled) { border-color: transparent; background: var(--color-accent-soft); }
 

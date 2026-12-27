@@ -6,7 +6,7 @@ import type { FormOption } from "../../lib/forms";
 import { assignForm, createFormForEvent, searchForms } from "../actions";
 import CreateButton from "../CreateButton";
 import Icon from "../Icon";
-import MoreMenu from "../MoreMenu";
+import MoreMenu, { closeMenu } from "../MoreMenu";
 
 /** Gives an event its form: a new one, or one that already exists. */
 export default function FormPicker({ eventKey, eventName, linked, latest }: {
@@ -62,7 +62,7 @@ export default function FormPicker({ eventKey, eventName, linked, latest }: {
                   value={search} onChange={(event) => find(event.target.value)} />
                 <div className="event-admin-options">
                   {(found ?? latest).map(({ id, title }) => (
-                    <button className="tool-button" type="button" key={id} disabled={pending} onClick={() => assign(id)}><span>{title}</span></button>
+                    <button className="tool-button" type="button" key={id} disabled={pending} onClick={(event) => { closeMenu(event.currentTarget); assign(id); }}><span>{title}</span></button>
                   ))}
                   {found?.length === 0 && <p className="tool-muted" role="status">No forms match.</p>}
                 </div>
