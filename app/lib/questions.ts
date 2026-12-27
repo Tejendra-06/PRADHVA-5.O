@@ -36,6 +36,8 @@ export type Question = {
   options: string[];
   /** choice and checkboxes: adds a free-text "Other" */
   allowOther: boolean;
+  /** checkboxes: the most options a person may tick; 0 means no limit */
+  maxChoices: number;
   /** short */
   format: TextFormat;
   /** short, choice and dropdown: no two responses may give the same answer */
@@ -80,7 +82,7 @@ export function newColumn(title: string): Column {
 
 export function newQuestion(type: QuestionType = "choice"): Question {
   return {
-    id: newId(), type, title: "", description: "", required: false, options: ["Option 1"], allowOther: false,
+    id: newId(), type, title: "", description: "", required: false, options: ["Option 1"], allowOther: false, maxChoices: 0,
     format: "any", unique: false, columns: [newColumn("Column 1")], minRows: 1, maxRows: 5,
   };
 }
@@ -135,6 +137,7 @@ export function parseFormContent(input: unknown): FormContent {
       required: type === "table" ? minRows > 0 : q.required === true && type !== "section",
       options: options.length ? options : ["Option 1"],
       allowOther: q.allowOther === true,
+      maxChoices: type === "checkboxes" ? integer(q.maxChoices, 0, LIMITS.options, 0) : 0,
       format: textFormat(q.format),
       unique: q.unique === true && canBeUnique(type),
       columns: parseColumns(q.columns),
@@ -283,6 +286,10 @@ export function checkAnswers(questions: Question[], input: unknown) {
 
     if (values.length === 0) {
       if (question.required) errors[question.id] = "This is a required question.";
+      continue;
+    }
+    if (question.type === "checkboxes" && question.maxChoices > 0 && new Set(values).size > question.maxChoices) {
+      errors[question.id] = `Choose at most ${question.maxChoices} ${question.maxChoices === 1 ? "option" : "options"}.`;
       continue;
     }
     const error = values.some((value) => value.length > LIMITS.text)
