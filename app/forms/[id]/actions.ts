@@ -121,6 +121,21 @@ async function findClashes(run: typeof query, formId: string, email: string, que
   return rows.map((row) => row.answers);
 }
 
+/** Deletes the signed-in student's own response, while the form is open and lets responses be changed. */
+export async function deleteMyResponse(formId: string, token: string): Promise<"deleted" | "closed" | "signed-out" | "busy" | "none"> {
+  const email = await getStudentEmail(token);
+  if (!email) return "signed-out";
+  if (!(await withinLimit(`submit:${email}`, 10, 60))) return "busy";
+  const form = await getForm(formId);
+  if (!form?.accepting) return "closed";
+  if (form.responseLimit !== "editable") return "none";
+  const deleted = await query("delete from form_responses where form_id = $1 and email = $2 returning id", [form.id, email]);
+  if (deleted.length === 0) return "none";
+  // The response is gone by now, so trouble with the sheet must not report it as failed.
+  await queueSync(form.id).catch((error) => console.error(error));
+  return "deleted";
+}
+
 export async function submitResponse(formId: string, input: unknown, token: string): Promise<SubmitResult> {
   const email = await getStudentEmail(token);
   if (!email) return { status: "signed-out" };
