@@ -13,6 +13,8 @@
   --color-accent: #f1764b;
   --color-accent-hover: #ff916b;
   --color-accent-soft: rgba(241, 118, 75, .13);
+  /* Laid flat over the football background: some home sections and every admin page. */
+  --color-tint: rgba(25, 28, 29, .55);
   --color-line: rgba(244, 241, 235, .14);
   --color-line-strong: rgba(244, 241, 235, .28);
   /* Type */
@@ -256,6 +258,17 @@ a:focus-visible {
   background: rgba(241, 118, 75, .24);
 }
 
+/* The link between the site and admin is plain text, so Sign in is the bar's only button. */
+.site-header > .header-admin {
+  padding-inline: 0;
+  border-color: transparent;
+}
+
+.site-header > .header-admin:hover {
+  background: none;
+  color: var(--color-accent-hover);
+}
+
 .header-admin:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 2px;
@@ -338,20 +351,12 @@ a:focus-visible {
 .site-grid {
   position: fixed;
   z-index: 0;
-  inset: 0;
+  inset: 0 0 auto;
+  height: 100lvh;
   pointer-events: none;
   background-image: url('/sport-icons/football-grid.svg');
   background-size: 300px 416px;
   background-position: 0 0;
-}
-
-.section::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: rgba(0, 0, 0, .3);
-  pointer-events: none;
 }
 
 .section-inner {
@@ -808,7 +813,6 @@ a:focus-visible {
 .countdown {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: clamp(5px, 1vw, 12px);
   margin: 0;
   padding: 0;
 }
@@ -819,12 +823,10 @@ a:focus-visible {
   align-items: center;
   min-width: 0;
   padding: 15px 4px 12px;
-  background: rgba(24, 26, 27, .8);
-  border-bottom: 2px solid rgba(241, 118, 75, .65);
 }
 
 .time-unit+.time-unit {
-  border-left: 0;
+  border-left: 1px solid var(--color-line);
 }
 
 .time-unit strong {
@@ -997,7 +999,7 @@ a:focus-visible {
 
 .houses-section,
 .placeholder-section {
-  --section-base: rgba(25, 28, 29, .55);
+  --section-base: var(--color-tint);
 }
 
 .events-section,
@@ -1607,8 +1609,8 @@ html:has(.category-page) {
 
 .section.category-section {
   display: block;
-  height: 100svh;
-  min-height: 100svh;
+  height: 100dvh;
+  min-height: 100dvh;
   padding: clamp(14px, 2vh, 22px) var(--page-gutter) 24px;
   overflow: clip;
 }
@@ -2491,7 +2493,7 @@ footer a:hover {
   }
 
   .brand-name {
-    font-size: 18px;
+    font-size: 22px;
   }
 
   .institute-mark {
@@ -2561,7 +2563,7 @@ footer a:hover {
   }
 
   .brand-name {
-    font-size: 12px;
+    font-size: 18px;
   }
 
   .brand-mark {
@@ -3189,15 +3191,18 @@ footer a:hover {
 }
 
 /* Phones, either way up, and small tablets: each section is sized below to fit one screen.
-   If enlarged text makes one taller, it grows instead of being cut off. */
+   If enlarged text makes one taller, it grows instead of being cut off.
+   The section is as tall as the screen with the browser's bars hidden (lvh), so no gap opens
+   when they slide away. Its content keeps to the part that is visible with them showing (svh). */
 @media (max-width: 800px), (max-height: 500px) {
   main > section.section {
     height: auto;
-    min-height: 100svh;
+    min-height: 100lvh;
   }
 
   main > section.section > .section-inner {
     max-height: none;
+    margin-bottom: calc(100lvh - 100svh);
     overflow: visible;
   }
 
@@ -3439,7 +3444,7 @@ footer a:hover {
   }
 
   .brand-name {
-    font-size: 13px;
+    font-size: clamp(13px, 10vw - 23px, 18px);
   }
 
   .hero-coordinate {

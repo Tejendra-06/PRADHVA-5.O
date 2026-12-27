@@ -29,6 +29,8 @@ html:has(.tool-page) { scroll-snap-type: none; }
   background: var(--color-canvas);
 }
 
+.tool-page.is-admin { background: var(--color-tint); }
+
 /* Stays put behind the page as it scrolls. */
 .tool-page > .sport-backdrop { position: fixed; z-index: -1; }
 /* One arrangement fills the upper part, so a second is turned over to fill the lower. */
@@ -67,7 +69,7 @@ html:has(.tool-page) { scroll-snap-type: none; }
 .tool-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 
 /* Next keeps the previous page in here, hidden, so only count what is showing. */
-.tool-main:has(> :is(.form-grid, .event-jump, .tool-table-wrap):not([style*="display: none"])) { max-width: 1180px; }
+.tool-main:has(> :is(.form-grid, .event-jump):not([style*="display: none"])) { max-width: 1180px; }
 
 /* The home page's event card: a gradient edge on the left. */
 .tool-card {
@@ -328,7 +330,7 @@ html:has(.tool-page) { scroll-snap-type: none; }
 .category-topbar-end .category-back { align-self: center; }
 /* Makes room for the button beside the visitor site's seven tabs, which become a menu once they no longer fit. */
 @media (min-width: 1161px) and (max-width: 1440px) {
-  .site-header:not(.tool-page *):has(.student-sign-in) .brand-name { font-size: 18px; }
+  .site-header:not(.tool-page *):has(.student-sign-in) .brand-name { font-size: clamp(18px, 1.6vw, 23px); }
   .site-header:not(.tool-page *):has(.student-sign-in) .main-nav { gap: 14px; }
   .site-header:not(.tool-page *):has(.student-sign-in) .main-nav a { font-size: 11px; }
 }
@@ -453,24 +455,59 @@ html:has(.tool-page) { scroll-snap-type: none; }
 .table-field table { width: 100%; border-collapse: collapse; }
 .table-field :is(th, td) { padding: 4px 8px 4px 0; text-align: left; }
 .table-field th { color: var(--color-text-muted); font-size: 14px; font-weight: 600; }
-.table-field td:has(input) { min-width: 130px; }
+/* On a phone, a whole roll number shows and two columns still fit. */
+.tool-main .table-field input { min-width: 110px; padding-inline: 8px; }
+.tool-main .table-field input[autocapitalize="characters"] { min-width: 138px; }
 
 /* Responses */
-.load-more { position: sticky; left: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
-/* Scrolls by itself, so the summary below can be reached before every response has loaded. */
-.tool-table-wrap { position: relative; max-height: 70svh; overflow: auto; border: 1px solid var(--color-line); border-radius: 7px; background: var(--color-surface); }
-.tool-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
-.tool-table :is(th, td) { min-width: 120px; max-width: 320px; padding: 10px 14px; border-bottom: 1px solid var(--color-line); text-align: left; vertical-align: top; overflow-wrap: anywhere; }
-.tool-table th { color: var(--color-text-muted); font-weight: 600; }
-.tool-table thead th { position: sticky; z-index: 1; top: 0; background: var(--color-surface); box-shadow: inset 0 -1px var(--color-line); }
-.tool-table tr:last-child td { border-bottom: 0; }
-/* Too narrow for columns: each response becomes a block, with every answer under its question. */
-@media (max-width: 1000px) {
-  .tool-table :is(tbody, tr, td) { display: block; }
-  .tool-table thead { display: none; }
-  .tool-table :is(tr, tr:last-child) { padding: 8px 14px; border-bottom: 1px solid var(--color-line-strong); }
-  .tool-table :is(td, tr:last-child td) { min-width: 0; max-width: none; padding: 6px 0; border-bottom: 0; }
-  .tool-table td[data-label]::before { content: attr(data-label); display: block; color: var(--color-text-muted); font-size: 13px; font-weight: 600; }
+.load-more { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; }
+/* One response at a time. Everything wraps, so nothing here scrolls sideways. */
+.tool-card.response { gap: 0; padding: 0; background: linear-gradient(140deg, #282b2b, #1d2021 75%); }
+.tool-card.response::before { opacity: 1; }
+.response > .tool-error { padding: 12px 24px 0; }
+.response-number { color: var(--color-accent); font-family: var(--font-display); font-weight: 700; line-height: 1; font-variant-numeric: tabular-nums; }
+.response-nav { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 16px 24px 12px; border-bottom: 1px solid var(--color-line); }
+.response-nav p { color: var(--color-text-muted); font-size: 14px; }
+.response-nav .response-number { margin-right: 4px; font-size: 24px; }
+.response-nav .tool-button { min-width: 104px; }
+.response-nav .tool-button:last-child .tool-icon { rotate: 180deg; }
+
+.response-top { position: relative; display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; padding: 16px 24px; border-bottom: 1px solid var(--color-line); }
+.response-top::after { content: ""; position: absolute; bottom: -1px; left: 24px; width: 96px; height: 2px; background: var(--gradient-brand); }
+.response-top > div { display: grid; gap: 4px; min-width: 0; }
+.response-top h2 { font-size: 16px; }
+/* The same for everyone, so it steps back. */
+.response-top h2 span { color: var(--color-text-muted); font-size: 14px; font-weight: 400; }
+
+.response-answers { padding: 0 24px 8px; }
+.response-answers > div { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 2fr); gap: 8px 24px; padding: 16px 0; }
+.response-answers > div + div { border-top: 1px solid var(--color-line); }
+.response-answers > .is-wide { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+.response :is(dt, dd) { min-width: 0; margin: 0; line-height: 1.5; overflow-wrap: anywhere; }
+.response dt { color: var(--color-text-muted); font-size: 14px; }
+.response dd { font-weight: 500; white-space: pre-wrap; }
+
+.response :is(ul, ol) { margin: 0; padding: 0; list-style: none; white-space: normal; }
+.response-picks { display: flex; flex-wrap: wrap; gap: 8px; }
+.response-picks li { min-width: 0; padding: 4px 12px; border-radius: 16px; background: var(--color-accent-soft); color: var(--color-accent-hover); font-size: 14px; }
+
+.response-rows { display: grid; gap: 8px; }
+.response-rows li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 16px; padding: 16px; border-radius: var(--radius-card); background: rgba(0, 0, 0, .2); }
+.response-rows .response-number { font-size: 18px; }
+/* Two to four fields across. A long value, such as an email address, takes two places. */
+.response-rows dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(max(90px, 20%), 1fr)); gap: 16px; }
+.response-rows .is-long { grid-column: span 2; }
+.response-rows dt { font-size: 12px; }
+.response-rows dd { font-size: 15px; }
+
+@media (max-width: 560px) {
+  .response-nav { gap: 8px; padding-inline: 16px; }
+  .response-nav .tool-button { min-width: 0; padding-inline: 10px; }
+  .response-top { padding: 16px; }
+  .response-top::after { left: 16px; }
+  .response-answers { padding-inline: 16px; }
+  .response-answers > div { grid-template-columns: minmax(0, 1fr); gap: 4px; }
+  .response-rows li { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 .tool-tally { display: grid; gap: 6px; }
 .tool-tally > div { display: flex; justify-content: space-between; gap: 16px; }

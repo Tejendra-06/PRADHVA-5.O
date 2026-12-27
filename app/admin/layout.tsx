@@ -14,7 +14,7 @@ export const metadata: Metadata = { title: "Admin | PRADHVA 5.0", robots: { inde
 
 export default function AdminLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="tool-page">
+    <div className="tool-page is-admin">
       <SportBackdrop sectionIndex={1} />
       <SportBackdrop sectionIndex={4} />
       <header className="site-header">

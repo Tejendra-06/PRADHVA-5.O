@@ -10,7 +10,7 @@ import ActionButton from "../../../ActionButton";
 import Icon from "../../../Icon";
 import LoginForm from "../../../LoginForm";
 import FormTabs from "../FormTabs";
-import ResponseTable from "./ResponseTable";
+import ResponseViewer from "./ResponseViewer";
 
 /** How many people picked each option. Answers to since-renamed options still count under their old name. */
 function tally(question: Question, answers: Awaited<ReturnType<typeof countAnswers>>) {
@@ -52,7 +52,7 @@ async function Responses({ params }: { params: Promise<{ id: string }> }) {
         <p className="tool-card tool-empty">No responses yet.</p>
       ) : (
         <>
-          <ResponseTable key={form.id} formId={form.id} questions={form.questions} first={first} />
+          <ResponseViewer key={form.id} formId={form.id} questions={form.questions} first={first} total={total} />
 
           {countable.length > 0 && <h2>Summary</h2>}
           <div className="tool-list">

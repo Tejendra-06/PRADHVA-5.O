@@ -294,7 +294,7 @@ export function checkAnswers(questions: Question[], input: unknown) {
   return { answers, errors };
 }
 
-const formatAnswer = (answer: Answer | undefined) =>
+export const formatAnswer = (answer: Answer | undefined) =>
   Array.isArray(answer) ? answer.map((item) => (typeof item === "string" ? item : Object.values(item).join(" "))).join(", ") : answer ?? "";
 
 /** The columns responses are listed under: one per question, and one for every cell of a table. */
