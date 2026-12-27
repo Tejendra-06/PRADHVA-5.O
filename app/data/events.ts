@@ -8,7 +8,7 @@ import esportsEmblem from "../../public/sport-images/e-sports-emblem-3d.webp";
 export const events = [
   { name: "Group games", slug: "group-games", emblem: groupGamesEmblem, groups: [{ title: null, items: ["Cricket", "Football", "Kabaddi", "Volleyball", "Throwball", "Basketball", "Kho-kho"] }] },
   { name: "Athletics", slug: "athletics", emblem: athleticsEmblem, groups: [{ title: "Track Events", items: ["Sprint & Long distance", "Relay"] }, { title: "Field Events", items: ["Long Jump", "Shot put", "Discuss throw", "Javelin throw"] }] },
-  { name: "Indoor games", slug: "indoor-games", emblem: indoorGamesEmblem, groups: [{ title: null, items: ["Chess", "Carrom", "Table Tennis", "Badminton : Single", "Badminton : Double", "Badminton : Mixed"] }] },
+  { name: "Indoor games", slug: "indoor-games", emblem: indoorGamesEmblem, groups: [{ title: null, items: ["Chess", "Carrom", "Table Tennis", "Badminton : Single", "Badminton : Double", "Badminton : Mixed", "Speed cubing"] }] },
   { name: "Powerlifting", slug: "powerlifting", emblem: powerliftingEmblem, groups: [{ title: null, items: ["Below 66 kg", "74-83", "83+"] }] },
   { name: "Staff events", slug: "staff-events", emblem: staffEventsEmblem, groups: [{ title: null, items: ["Badminton", "Volleyball", "Cricket", "Football", "Athletics"] }] },
   { name: "E-sports", slug: "e-sports", emblem: esportsEmblem, groups: [] },
@@ -73,6 +73,7 @@ export const eventLabels = new Map<string, string>(
 const eventLimits = [
   { name: "group games", max: 3, slug: "group-games", group: null },
   { name: "field events", max: 2, slug: "athletics", group: "Field Events" },
+  { name: "indoor games", max: 2, slug: "indoor-games", group: null },
 ] as const;
 
 /** The limit an event falls under, with every event key it covers, or null. */
