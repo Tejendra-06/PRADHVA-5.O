@@ -6,12 +6,15 @@ import { checkAnswers, DEFAULT_CONFIRMATION, OTHER_PREFIX, questionTitle, tableR
 import { COLLEGE_DOMAIN } from "../../lib/college";
 import FormattedText from "../Markdown";
 import { useStudent } from "../useStudent";
-import { checkMyLimit, loadMyAnswers, submitResponse } from "./actions";
+import { checkMyLimit, deleteMyResponse, loadMyAnswers, submitResponse } from "./actions";
 
 export default function ResponderForm({ form, preview = false }: { form: Form; preview?: boolean }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"editing" | "sending" | "sent" | "closed" | "signed-out" | "already" | "busy" | "failed" | "limit">("editing");
+  const [status, setStatus] = useState<"editing" | "sending" | "sent" | "closed" | "signed-out" | "already" | "busy" | "failed" | "limit" | "deleted">("editing");
+  // Deleting is offered only after someone has changed their response and sent it again.
+  const [updated, setUpdated] = useState(false);
+  const [deleting, setDeleting] = useState<"idle" | "asking" | "working" | "failed" | "closed">("idle");
   // Why this person can't enter one more event of a limited set, such as a fourth group game.
   const [limitMessage, setLimitMessage] = useState("");
   // On submitting, a team list can be corrected and sent again.
@@ -61,6 +64,7 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
     if (preview) return setStatus("sent");
     if (!student.user) return setStatus("signed-out");
     setStatus("sending");
+    const wasUpdate = earlier?.found === true;
     try {
       const result = await submitResponse(form.id, answers, await student.user.getIdToken());
       if (result.status === "invalid") showErrors(result.errors);
@@ -69,11 +73,32 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
         setLimitRetry(true);
         setStatus("limit");
       } else {
-        if (result.status === "sent") setEarlier({ email: student.user.email, found: true });
+        if (result.status === "sent") {
+          setEarlier({ email: student.user.email, found: true });
+          setUpdated(wasUpdate);
+          setDeleting("idle");
+        }
         setStatus(result.status);
       }
     } catch {
       setStatus("failed");
+    }
+  }
+
+  async function deleteResponse() {
+    if (!student.user) return setStatus("signed-out");
+    setDeleting("working");
+    try {
+      const result = await deleteMyResponse(form.id, await student.user.getIdToken());
+      if (result === "deleted" || result === "none") {
+        setEarlier({ email: student.user.email, found: false });
+        setAnswers({});
+        setUpdated(false);
+        setDeleting("idle");
+        setStatus("deleted");
+      } else setDeleting(result === "closed" ? "closed" : "failed");
+    } catch {
+      setDeleting("failed");
     }
   }
 
@@ -131,6 +156,16 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
     );
   }
 
+  if (status === "deleted") {
+    return (
+      <section className="tool-card is-accent" role="status">
+        <h1>{form.title}</h1>
+        <p>Your response has been deleted. You can register for another event now.</p>
+        <button className="tool-button" type="button" onClick={() => setStatus("editing")}>Fill in this form again</button>
+      </section>
+    );
+  }
+
   if (status === "sent" || status === "closed") {
     return (
       <section className="tool-card is-accent" role="status">
@@ -143,6 +178,23 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
         )}
         {status === "sent" && limit === "editable" && (
           <button className="tool-button" type="button" onClick={() => setStatus("editing")}>Change your response</button>
+        )}
+        {status === "sent" && limit === "editable" && updated && (
+          <div className="tool-actions">
+            {deleting === "asking" ? (
+              <>
+                <p className="tool-error">Delete your response to this form? This can&rsquo;t be undone.</p>
+                <button className="tool-button is-danger-solid" type="button" onClick={deleteResponse}>Yes, delete it</button>
+                <button className="tool-button" type="button" onClick={() => setDeleting("idle")}>Cancel</button>
+              </>
+            ) : (
+              <button className="tool-button" type="button" disabled={deleting === "working"} onClick={() => setDeleting("asking")}>
+                {deleting === "working" ? "Deleting…" : "Delete my response"}
+              </button>
+            )}
+            {deleting === "failed" && <p className="tool-error" role="alert">Your response wasn&rsquo;t deleted. Try again.</p>}
+            {deleting === "closed" && <p className="tool-error" role="alert">This form has closed, so responses can&rsquo;t be deleted now.</p>}
+          </div>
         )}
       </section>
     );
