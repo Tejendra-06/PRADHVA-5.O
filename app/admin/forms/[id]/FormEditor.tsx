@@ -356,6 +356,14 @@ function QuestionEditor({ question, number, focusOption, onFocusOption, onChange
                 Allow &ldquo;Other&rdquo;
               </label>
             )}
+            {question.type === "checkboxes" && (
+              <label className="tool-check">At most
+                <select value={question.maxChoices} onChange={(event) => onChange({ maxChoices: Number(event.target.value) })}>
+                  <option value={0}>No limit</option>
+                  {options.map((_, index) => <option key={index} value={index + 1}>{index + 1}</option>)}
+                </select>
+              </label>
+            )}
           </div>
         </div>
       )}
