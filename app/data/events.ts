@@ -7,7 +7,7 @@ import esportsEmblem from "../../public/sport-images/e-sports-emblem-3d.webp";
 
 export const events = [
   { name: "Group games", slug: "group-games", emblem: groupGamesEmblem, groups: [{ title: null, items: ["Cricket", "Football", "Kabaddi", "Volleyball", "Throwball", "Basketball", "Kho-kho"] }] },
-  { name: "Athletics", slug: "athletics", emblem: athleticsEmblem, groups: [{ title: "Track Events", items: ["Sprint", "Long distance running", "Relay"] }, { title: "Field Events", items: ["Long Jump", "Shot put", "Discuss throw", "Javelin throw"] }] },
+  { name: "Athletics", slug: "athletics", emblem: athleticsEmblem, groups: [{ title: "Track Events", items: ["Sprint & Long distance", "Relay"] }, { title: "Field Events", items: ["Long Jump", "Shot put", "Discuss throw", "Javelin throw"] }] },
   { name: "Indoor games", slug: "indoor-games", emblem: indoorGamesEmblem, groups: [{ title: null, items: ["Chess", "Carrom", "Table Tennis", "Badminton : Single", "Badminton : Double", "Badminton : Mixed"] }] },
   { name: "Powerlifting", slug: "powerlifting", emblem: powerliftingEmblem, groups: [{ title: null, items: ["Below 66 kg", "74-83", "83+"] }] },
   { name: "Staff events", slug: "staff-events", emblem: staffEventsEmblem, groups: [{ title: null, items: ["Badminton", "Volleyball", "Cricket", "Football", "Athletics"] }] },
@@ -19,8 +19,13 @@ export const events = [
  * Moving an event in or out of this list changes its key, so reassign its form in the admin Events page afterwards.
  */
 export const girlsEvents: Record<string, readonly string[]> = {
-  "group-games": ["Volleyball", "Throwball", "Basketball", "Kho-kho" ],
+  "group-games": ["Volleyball", "Basketball", "Kho-kho" ],
   "indoor-games" : ["Table Tennis", "Carrom", "Badminton : Single", "Badminton : Double"]
+};
+
+/** Events held only for girls, by category slug. They have just a Girls registration. */
+const girlsOnlyEvents: Record<string, readonly string[]> = {
+  "group-games": ["Throwball"],
 };
 
 /** Events entered as a team or pair, by category slug. The rest are solo. Decides which questions the form editor suggests. */
@@ -45,6 +50,7 @@ export function eventKey(slug: string, item: string, division: string | null) {
 
 /** The separately registerable versions of an event: Boys and Girls, or just one. */
 export function eventVariants(slug: string, item: string) {
+  if (girlsOnlyEvents[slug]?.includes(item)) return [{ item, division: "Girls", key: eventKey(slug, item, "Girls") }];
   const split = girlsEvents[slug]?.includes(item);
   return (split ? divisions : [null]).map((division) => ({ item, division, key: eventKey(slug, item, division) }));
 }
@@ -62,3 +68,21 @@ export const eventLabels = new Map<string, string>(
     ),
   ),
 );
+
+/** The most events one person may enter from a set, counted across their forms: by sign-in email and by roll number. */
+const eventLimits = [
+  { name: "group games", max: 3, slug: "group-games", group: null },
+  { name: "field events", max: 2, slug: "athletics", group: "Field Events" },
+] as const;
+
+/** The limit an event falls under, with every event key it covers, or null. */
+export function eventLimitFor(key: string) {
+  for (const limit of eventLimits) {
+    const category = events.find(({ slug }) => slug === limit.slug);
+    const keys = (category?.groups ?? [])
+      .filter((group) => limit.group === null || group.title === limit.group)
+      .flatMap((group) => group.items.flatMap((item) => eventVariants(limit.slug, item).map((variant) => variant.key)));
+    if (keys.includes(key)) return { name: limit.name, max: limit.max, keys };
+  }
+  return null;
+}
