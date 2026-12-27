@@ -1,11 +1,11 @@
 "use client";
 
 import { MotionConfig, Reorder, useDragControls } from "motion/react";
-import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type FocusEvent, type KeyboardEvent, type MouseEvent, type ReactNode } from "react";
 import { flushSync } from "react-dom";
 import {
-  DEFAULT_CONFIRMATION, hasOptions, newId, newQuestion, parseFormContent, questionTitle, questionTypes, textFormats,
-  type FormContent, type Question, type QuestionType, type TextFormat,
+  canBeUnique, DEFAULT_CONFIRMATION, hasOptions, MAX_COLUMNS, MAX_ROWS, newColumn, newId, newQuestion, parseFormContent, questionTitle, questionTypes, textFormats,
+  type Column, type FormContent, type Question, type QuestionType, type TextFormat,
 } from "../../../lib/questions";
 import type { Form } from "../../../lib/forms";
 import { Field } from "../../../forms/[id]/ResponderForm";
@@ -16,15 +16,20 @@ import Icon from "../../Icon";
 import { saveForm } from "../../actions";
 import FormTabs from "./FormTabs";
 import MarkdownEditor from "./MarkdownEditor";
+import type { SuggestionGroup } from "./suggestions";
 
 const SAVE_DELAY_MS = 700;
+
+/** The empty question a new form starts with, as long as nobody has touched it. */
+const isUntouched = ({ type, title, description, options }: Question) =>
+  type === "choice" && !title && !description && options.join() === "Option 1";
 
 /** Typing replaces the name a new form starts with, but not one somebody chose. */
 function selectDefaultTitle(input: HTMLInputElement) {
   if (input.value === "Untitled form") input.select();
 }
 
-export default function FormEditor({ id, editKey, accepting, settings, initial }: { id: string; editKey: string; accepting: boolean; settings: Pick<Form, "responseLimit" | "closesAt">; initial: FormContent }) {
+export default function FormEditor({ id, editKey, accepting, settings, suggestions, initial }: { id: string; editKey: string; accepting: boolean; settings: Pick<Form, "responseLimit" | "closesAt">; suggestions: SuggestionGroup[]; initial: FormContent }) {
   const [form, setForm] = useState(initial);
   const [status, setStatus] = useState<"saved" | "saving" | "failed">("saved");
   const [focusOption, setFocusOption] = useState("");
@@ -117,6 +122,17 @@ export default function FormEditor({ id, editKey, accepting, settings, initial }
     setQuestions(questions.toSpliced(index, 0, question));
     setEditing(question.id);
   }
+  /** Adds a suggested question, keeping the buttons where they are on screen so several can be clicked in a row. */
+  function addSuggestion(suggestion: Partial<Question>, button: HTMLElement) {
+    const { top } = button.getBoundingClientRect();
+    const kept = questions.length === 1 && isUntouched(questions[0]) ? [] : questions;
+    flushSync(() => {
+      setQuestions([...kept, { ...newQuestion(), required: true, ...suggestion }]);
+      setEditing("");
+    });
+    window.scrollBy({ top: button.getBoundingClientRect().top - top, behavior: "instant" });
+  }
+  const isAdded = (title: string) => questions.some((question) => question.title.trim().toLowerCase() === title.toLowerCase());
   const move = (from: number, to: number) => setQuestions(questions.toSpliced(from, 1).toSpliced(to, 0, questions[from]));
 
   return (
@@ -164,10 +180,16 @@ export default function FormEditor({ id, editKey, accepting, settings, initial }
                 <button className="tool-button is-icon" type="button" disabled={index === questions.length - 1} onClick={() => move(index, index + 1)} aria-label={`Move question ${index + 1} down`} title="Move down"><Icon name="down" /></button>
                 <button className="tool-button is-icon" type="button" onClick={() => insert(index + 1, { ...question, id: newId() })} aria-label={`Duplicate question ${index + 1}`} title="Duplicate"><Icon name="copy" /></button>
                 <button className="tool-button is-icon is-danger" type="button" onClick={() => setQuestions(questions.toSpliced(index, 1))} aria-label={`Delete question ${index + 1}`} title="Delete"><Icon name="trash" /></button>
-                {question.type !== "section" && (
+                {question.type !== "section" && question.type !== "table" && (
                   <label className="tool-check">
                     <input type="checkbox" checked={question.required} onChange={(event) => patchQuestion(index, { required: event.target.checked })} />
                     Required
+                  </label>
+                )}
+                {canBeUnique(question.type) && (
+                  <label className="tool-check">
+                    <input type="checkbox" checked={question.unique} onChange={(event) => patchQuestion(index, { unique: event.target.checked })} />
+                    Unique
                   </label>
                 )}
               </div>
@@ -180,6 +202,18 @@ export default function FormEditor({ id, editKey, accepting, settings, initial }
         <button className="tool-button is-primary" type="button" onClick={() => insert(questions.length, newQuestion())}>Add question</button>
         <button className="tool-button" type="button" onClick={() => insert(questions.length, newQuestion("section"))}>Add section heading</button>
       </div>
+
+      <section className="form-suggestions form-block" aria-label="Suggested questions">
+        {suggestions.map(({ group, questions: suggested }) => (
+          <div className="tool-actions" key={group}>
+            <span className="tool-muted">Suggestions: </span>
+            {suggested.map((suggestion) => (
+              <button className="tool-button" type="button" key={suggestion.title} disabled={isAdded(suggestion.title)} aria-label={`Add ${suggestion.title}`}
+                onClick={(event) => addSuggestion(suggestion, event.currentTarget)}>+ {suggestion.title}</button>
+            ))}
+          </div>
+        ))}
+      </section>
 
       <section className={`tool-card form-block${editing === "confirmation" ? " is-editing" : ""}`} aria-label="Message shown after submitting" onKeyDown={closeOnEscape}>
         <p className="tool-muted">Message shown after submitting</p>
@@ -264,13 +298,30 @@ function QuestionEditor({ question, number, focusOption, onFocusOption, onChange
   onFocusOption: (key: string) => void;
   onChange: (patch: Partial<Question>) => void;
 }) {
-  const { options } = question;
+  const { options, columns } = question;
   const isSection = question.type === "section";
 
   function addOption() {
     onFocusOption(`${question.id}:${options.length}`);
     onChange({ options: [...options, `Option ${options.length + 1}`] });
   }
+
+  function addColumn() {
+    onFocusOption(`${question.id}:${columns.length}`);
+    onChange({ columns: [...columns, newColumn(`Column ${columns.length + 1}`)] });
+  }
+
+  const patchColumn = (index: number, patch: Partial<Column>) => onChange({ columns: columns.with(index, { ...columns[index], ...patch }) });
+
+  /** Only a just-added option or column starts selected, so typing replaces its placeholder name. */
+  const startSelected = (index: number) => ({
+    autoFocus: focusOption === `${question.id}:${index}`,
+    onFocus: (event: FocusEvent<HTMLInputElement>) => {
+      if (focusOption !== `${question.id}:${index}`) return;
+      event.target.select();
+      onFocusOption("");
+    },
+  });
 
   return (
     <>
@@ -290,14 +341,7 @@ function QuestionEditor({ question, number, focusOption, onFocusOption, onChange
           {options.map((option, index) => (
             <div className="question-option" key={index}>
               <span aria-hidden="true" className={`option-mark is-${question.type}`}>{question.type === "dropdown" ? `${index + 1}.` : ""}</span>
-              <input className="is-line" aria-label={`Option ${index + 1}`} placeholder={`Option ${index + 1}`} value={option} maxLength={500}
-                autoFocus={focusOption === `${question.id}:${index}`}
-                onFocus={(event) => {
-                  // Only a just-added option starts selected, so typing replaces its placeholder name.
-                  if (focusOption !== `${question.id}:${index}`) return;
-                  event.target.select();
-                  onFocusOption("");
-                }}
+              <input className="is-line" aria-label={`Option ${index + 1}`} placeholder={`Option ${index + 1}`} value={option} maxLength={500} {...startSelected(index)}
                 onChange={(event) => onChange({ options: options.with(index, event.target.value) })}
                 onKeyDown={(event) => { if (event.key === "Enter" && !event.nativeEvent.isComposing) { event.preventDefault(); addOption(); } }} />
               <button className="option-remove" type="button" disabled={options.length === 1} aria-label={`Remove option ${index + 1}`}
@@ -324,22 +368,40 @@ function QuestionEditor({ question, number, focusOption, onFocusOption, onChange
         </label>
       )}
 
-      {question.type === "scale" && (
-        <div className="question-scale">
-          <label>From
-            <select value={question.min} onChange={(event) => onChange({ min: Number(event.target.value) })}>
-              {[0, 1].map((value) => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-          <label>To
-            <select value={question.max} onChange={(event) => onChange({ max: Number(event.target.value) })}>
-              {[2, 3, 4, 5, 6, 7, 8, 9, 10].map((value) => <option key={value}>{value}</option>)}
-            </select>
-          </label>
-          <input className="is-line" aria-label="Label for the lowest value" placeholder="Lowest label (optional)" maxLength={500}
-            value={question.minLabel} onChange={(event) => onChange({ minLabel: event.target.value })} />
-          <input className="is-line" aria-label="Label for the highest value" placeholder="Highest label (optional)" maxLength={500}
-            value={question.maxLabel} onChange={(event) => onChange({ maxLabel: event.target.value })} />
+      {question.type === "table" && (
+        <div className="question-options">
+          {columns.map((column, index) => (
+            <div className="question-column" key={column.id}>
+              <input className="is-line" aria-label={`Column ${index + 1}`} placeholder={`Column ${index + 1}`} value={column.title} maxLength={500} {...startSelected(index)}
+                onChange={(event) => patchColumn(index, { title: event.target.value })} />
+              <select aria-label={`Column ${index + 1} accepts`} value={column.format} onChange={(event) => patchColumn(index, { format: event.target.value as TextFormat })}>
+                {Object.entries(textFormats).map(([format, label]) => <option key={format} value={format}>{label}</option>)}
+              </select>
+              <label className="tool-check">
+                <input type="checkbox" checked={column.required} onChange={(event) => patchColumn(index, { required: event.target.checked })} />
+                Required
+              </label>
+              <label className="tool-check">
+                <input type="checkbox" checked={column.unique} onChange={(event) => patchColumn(index, { unique: event.target.checked })} />
+                Unique
+              </label>
+              <button className="option-remove" type="button" disabled={columns.length === 1} aria-label={`Remove column ${index + 1}`}
+                onClick={() => onChange({ columns: columns.toSpliced(index, 1) })}>×</button>
+            </div>
+          ))}
+          <div className="tool-actions">
+            <button className="tool-button" type="button" disabled={columns.length >= MAX_COLUMNS} onClick={addColumn}>Add column</button>
+            <label className="question-setting">Min rows
+              <select value={question.minRows} onChange={(event) => onChange({ minRows: Number(event.target.value), maxRows: Math.max(question.maxRows, Number(event.target.value)) })}>
+                {Array.from({ length: MAX_ROWS + 1 }, (_, count) => <option key={count} value={count}>{count === 0 ? "0 (optional)" : count}</option>)}
+              </select>
+            </label>
+            <label className="question-setting">Max rows
+              <select value={question.maxRows} onChange={(event) => onChange({ maxRows: Number(event.target.value), minRows: Math.min(question.minRows, Number(event.target.value)) })}>
+                {Array.from({ length: MAX_ROWS }, (_, index) => <option key={index}>{index + 1}</option>)}
+              </select>
+            </label>
+          </div>
         </div>
       )}
     </>

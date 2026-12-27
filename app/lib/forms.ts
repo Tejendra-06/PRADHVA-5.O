@@ -82,6 +82,13 @@ export async function listLinkedForms() {
   return query<FormSummary>(`select ${SUMMARY_COLUMNS} from forms where id in (select form_id from event_forms)`);
 }
 
+/** The keys of the events a form is linked to. */
+export async function listFormEvents(formId: string) {
+  await requireAdmin();
+  const rows = await query<{ event_key: string }>("select event_key from event_forms where form_id = $1", [formId]);
+  return rows.map((row) => row.event_key);
+}
+
 /** A few forms to choose from: the latest, or the latest that match. */
 export async function findForms(search: string) {
   await requireAdmin();

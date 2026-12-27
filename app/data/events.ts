@@ -23,6 +23,19 @@ export const girlsEvents: Record<string, readonly string[]> = {
   "indoor-games" : ["Table Tennis", "Carrom", "Badminton : Single", "Badminton : Double"]
 };
 
+/** Events entered as a team or pair, by category slug. The rest are solo. Decides which questions the form editor suggests. */
+const teamEvents: Record<string, readonly string[]> = {
+  "group-games": ["Cricket", "Football", "Kabaddi", "Volleyball", "Throwball", "Basketball", "Kho-kho"],
+  "athletics": ["Relay"],
+  "indoor-games": ["Badminton : Double", "Badminton : Mixed"],
+  "staff-events": ["Volleyball", "Cricket", "Football"],
+};
+
+export function isTeamEvent(key: string) {
+  const [slug, item] = key.split("/");
+  return teamEvents[slug]?.includes(item) ?? false;
+}
+
 const divisions = ["Boys", "Girls"] as const;
 
 /** Identifies one event (and division) in the database. Renaming an event unlinks its form. */

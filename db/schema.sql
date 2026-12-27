@@ -55,6 +55,12 @@ alter table form_responses add column if not exists edited_at timestamptz;
 alter table form_responses add column if not exists once_email text;
 create unique index if not exists form_responses_once_idx on form_responses (form_id, once_email);
 
+-- Hashes of the answers that may not repeat within a form. Null until worked out, and again after the form's unique settings change.
+alter table form_responses add column if not exists unique_keys text[];
+create index if not exists form_responses_unique_idx on form_responses using gin (unique_keys);
+create index if not exists form_responses_no_keys_idx on form_responses (form_id) where unique_keys is null;
+create index if not exists form_responses_email_idx on form_responses (form_id, email, created_at desc);
+
 -- When the form stops accepting responses by itself. Empty means never.
 alter table forms add column if not exists closes_at timestamptz;
 

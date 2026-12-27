@@ -3,7 +3,7 @@ import { after } from "next/server";
 import { query } from "./db";
 import { formatDate } from "./date";
 import type { Form, FormResponse } from "./forms";
-import { formatAnswer, questionTitle } from "./questions";
+import { answerColumns } from "./questions";
 
 const API = "https://sheets.googleapis.com/v4/spreadsheets";
 const RESPONSES_TAB = 0; // The tab's id, which stays the same when somebody renames it.
@@ -12,15 +12,15 @@ export const sheetUrl = (spreadsheetId: string) => `https://docs.google.com/spre
 
 /** The heading row, then one row per response. The CSV download uses it too. */
 export function responseTable(form: Pick<Form, "questions">, responses: FormResponse[]) {
-  const questions = form.questions.filter((question) => question.type !== "section");
+  const columns = answerColumns(form.questions, responses);
   const edited = responses.some((response) => response.edited_at);
   return [
-    ["Submitted", ...(edited ? ["Last changed"] : []), "Email", ...questions.map(questionTitle)],
+    ["Submitted", ...(edited ? ["Last changed"] : []), "Email", ...columns.map((column) => column.title)],
     ...responses.map((response) => [
       formatDate(response.created_at),
       ...(edited ? [response.edited_at ? formatDate(response.edited_at) : ""] : []),
       response.email ?? "",
-      ...questions.map((question) => formatAnswer(response.answers[question.id])),
+      ...columns.map((column) => column.value(response.answers)),
     ]),
   ];
 }

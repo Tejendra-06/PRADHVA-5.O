@@ -5,9 +5,9 @@ import { redirect } from "next/navigation";
 import { eventLabels } from "../data/events";
 import { getConfigProblem, requireAdmin, startSession } from "../lib/auth";
 import { fromDateInput } from "../lib/date";
-import { query } from "../lib/db";
+import { query, transaction } from "../lib/db";
 import { findForms, getForm, isUuid, listResponses, type ResponseCursor } from "../lib/forms";
-import { newQuestion, parseFormContent, responseLimits, type ResponseLimit } from "../lib/questions";
+import { newQuestion, parseFormContent, responseLimits, uniqueRules, type Question, type ResponseLimit } from "../lib/questions";
 import { clearLimit, visitorAddress, withinLimit } from "../lib/rateLimit";
 import { queueSync, syncSheet } from "../lib/sheets";
 
@@ -61,11 +61,18 @@ export async function saveForm(id: string, input: unknown) {
   await requireAdmin();
   if (!isUuid(id)) return false;
   const form = parseFormContent(input);
-  const saved = await query<{ spreadsheet_id: string | null }>(
-    `update forms set title = $2, description = $3, confirmation = $4, questions = $5, updated_at = now()
-     where id = $1 returning spreadsheet_id`,
-    [id, form.title, form.description, form.confirmation, JSON.stringify(form.questions)],
-  );
+  const saved = await transaction(async (run) => {
+    const [before] = await run<{ questions: Question[] }>("select questions from forms where id = $1 for update", [id]);
+    if (before && uniqueRules(before.questions) !== uniqueRules(form.questions)) {
+      // The next submission works these out again.
+      await run("update form_responses set unique_keys = null where form_id = $1 and unique_keys is not null", [id]);
+    }
+    return run<{ spreadsheet_id: string | null }>(
+      `update forms set title = $2, description = $3, confirmation = $4, questions = $5, updated_at = now()
+       where id = $1 returning spreadsheet_id`,
+      [id, form.title, form.description, form.confirmation, JSON.stringify(form.questions)],
+    );
+  });
   if (saved[0]?.spreadsheet_id) await queueSync(id);
   return saved.length > 0;
 }

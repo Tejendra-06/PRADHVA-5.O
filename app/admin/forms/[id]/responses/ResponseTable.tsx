@@ -3,7 +3,7 @@
 import { useState, useTransition } from "react";
 import { formatDate } from "../../../../lib/date";
 import type { FormResponse, ResponseCursor, ResponsePage } from "../../../../lib/forms";
-import { formatAnswer, questionTitle, type Question } from "../../../../lib/questions";
+import { answerColumns, type Question } from "../../../../lib/questions";
 import { deleteResponse, loadResponses } from "../../../actions";
 import ActionButton from "../../../ActionButton";
 import LoadMore from "../../../LoadMore";
@@ -27,6 +27,8 @@ export default function ResponseTable({ formId, questions, first }: { formId: st
     setSeen(first);
     setRows(merge(rows, first.responses));
   }
+
+  const columns = answerColumns(questions, rows);
 
   function load() {
     if (!next) return;
@@ -54,7 +56,7 @@ export default function ResponseTable({ formId, questions, first }: { formId: st
           <tr>
             <th scope="col">Submitted</th>
             <th scope="col">Email</th>
-            {questions.map((question) => <th scope="col" key={question.id}>{questionTitle(question)}</th>)}
+            {columns.map((column) => <th scope="col" key={column.key}>{column.title}</th>)}
             <th scope="col"><span className="sr-only">Actions</span></th>
           </tr>
         </thead>
@@ -63,7 +65,7 @@ export default function ResponseTable({ formId, questions, first }: { formId: st
             <tr key={response.id}>
               <td data-label="Submitted">{formatDate(response.created_at)}{response.edited_at && <span className="tool-muted"><br />Changed {formatDate(response.edited_at)}</span>}</td>
               <td data-label="Email">{response.email}</td>
-              {questions.map((question) => <td data-label={questionTitle(question)} key={question.id}>{formatAnswer(response.answers[question.id])}</td>)}
+              {columns.map((column) => <td data-label={column.title} key={column.key}>{column.value(response.answers)}</td>)}
               <td><ActionButton danger icon="trash" label="Delete response" confirm={{ title: "Delete this response?", text: "This can’t be undone." }} action={() => remove(response.id)} /></td>
             </tr>
           ))}

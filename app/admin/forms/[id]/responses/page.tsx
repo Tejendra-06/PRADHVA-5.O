@@ -14,10 +14,7 @@ import ResponseTable from "./ResponseTable";
 
 /** How many people picked each option. Answers to since-renamed options still count under their old name. */
 function tally(question: Question, answers: Awaited<ReturnType<typeof countAnswers>>) {
-  const start = question.type === "scale"
-    ? Array.from({ length: question.max - question.min + 1 }, (_, index) => String(question.min + index))
-    : question.options;
-  const counts = new Map(start.map((option) => [option, 0]));
+  const counts = new Map(question.options.map((option) => [option, 0]));
   for (const { answer, count } of answers) counts.set(answer, count);
   return [...counts];
 }
@@ -27,8 +24,7 @@ async function Responses({ params }: { params: Promise<{ id: string }> }) {
   const editKey = (await params).id;
   const form = await getFormByEditKey(editKey);
   if (!form) notFound();
-  const questions = form.questions.filter((question) => question.type !== "section");
-  const countable = questions.filter((question) => hasOptions(question.type) || question.type === "scale");
+  const countable = form.questions.filter((question) => hasOptions(question.type));
   const [first, total, sheet, counts] = await Promise.all([
     listResponses(form.id),
     countResponses(form.id),
@@ -56,7 +52,7 @@ async function Responses({ params }: { params: Promise<{ id: string }> }) {
         <p className="tool-card tool-empty">No responses yet.</p>
       ) : (
         <>
-          <ResponseTable key={form.id} formId={form.id} questions={questions} first={first} />
+          <ResponseTable key={form.id} formId={form.id} questions={form.questions} first={first} />
 
           {countable.length > 0 && <h2>Summary</h2>}
           <div className="tool-list">
