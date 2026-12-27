@@ -1,6 +1,7 @@
 "use server";
 
 import { createHash } from "node:crypto";
+import { eventLimitFor } from "../../data/events";
 import { query, transaction } from "../../lib/db";
 import { getForm } from "../../lib/forms";
 import { checkAnswers, takenErrors, uniqueKeys, type Answers, type Question } from "../../lib/questions";
@@ -8,7 +9,56 @@ import { withinLimit } from "../../lib/rateLimit";
 import { queueSync } from "../../lib/sheets";
 import { getStudentEmail } from "../../lib/student";
 
-export type SubmitResult = { status: "sent" | "closed" | "signed-out" | "already" | "busy" } | { status: "invalid"; errors: Record<string, string> };
+export type SubmitResult = { status: "sent" | "closed" | "signed-out" | "already" | "busy" }
+  | { status: "invalid"; errors: Record<string, string> }
+  | { status: "limit"; message: string };
+
+/** Roll numbers given in the answers: short answers and table cells that take roll numbers. Saved in capitals. */
+function rollsIn(questions: Question[], answers: Answers) {
+  const rolls = new Set<string>();
+  for (const question of questions) {
+    const answer = answers[question.id];
+    if (question.type === "short" && question.format === "roll" && typeof answer === "string") rolls.add(answer.toUpperCase());
+    if (question.type === "table" && Array.isArray(answer)) {
+      for (const row of answer) {
+        if (typeof row !== "object") continue;
+        for (const column of question.columns) if (column.format === "roll" && row[column.id]) rolls.add(row[column.id].toUpperCase());
+      }
+    }
+  }
+  return [...rolls];
+}
+
+/**
+ * Why this person, or a roll number in their answers, can't enter one more event of a limited set, such as
+ * a fourth group game. Null when they can. Responses to this form itself don't count, so a response can still be changed.
+ */
+async function limitProblem(run: typeof query, formId: string, email: string, rolls: string[] = []) {
+  const links = await run<{ event_key: string }>("select event_key from event_forms where form_id = $1", [formId]);
+  const limit = links.map((link) => eventLimitFor(link.event_key)).find(Boolean);
+  if (!limit) return null;
+  const count = async (match: string, value: string) => (await run<{ entered: number }>(
+    `select count(distinct r.form_id)::int as entered from form_responses r join event_forms e on e.form_id = r.form_id
+     where e.event_key = any($1::text[]) and r.form_id <> $2 and ${match}`, [limit.keys, formId, value],
+  ))[0]?.entered ?? 0;
+  if (await count("r.email = $3", email) >= limit.max) {
+    return `You have already registered for ${limit.max} ${limit.name}. One person can take part in at most ${limit.max} ${limit.name}.`;
+  }
+  for (const roll of rolls) {
+    // Roll numbers are letters and digits only, so this matches the roll as a whole answer or table cell.
+    if (await count("upper(r.answers::text) like '%' || $3 || '%'", `"${roll}"`) >= limit.max) {
+      return `${roll} is already registered for ${limit.max} ${limit.name}. One person can take part in at most ${limit.max} ${limit.name}.`;
+    }
+  }
+  return null;
+}
+
+/** Shown as soon as the form opens: null, or why this person can't register for one more event of its set. */
+export async function checkMyLimit(formId: string, token: string) {
+  const email = await getStudentEmail(token);
+  if (!email) throw new Error("College sign-in required.");
+  return limitProblem(query, formId, email);
+}
 
 /** What the signed-in student last submitted to this form, or null. */
 export async function loadMyAnswers(formId: string, token: string) {
@@ -93,6 +143,8 @@ export async function submitResponse(formId: string, input: unknown, token: stri
     const keys = hashedKeys(questions, answers);
     const taken = takenErrors(questions, answers, await findClashes(run, form.id, email, questions, keys, multiple));
     if (Object.keys(taken).length > 0) return { status: "invalid", errors: taken };
+    const tooMany = await limitProblem(run, form.id, email, rollsIn(questions, answers));
+    if (tooMany) return { status: "limit", message: tooMany };
     const save = [run, form.id, email, JSON.stringify(answers), keys] as const;
     const saved = (editable && await changeResponse(...save))
       || await addResponse(...save, !multiple)
