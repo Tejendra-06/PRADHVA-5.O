@@ -10,7 +10,8 @@ export default function EventCard({ name, variants }: { name: string; variants: 
   // Starts on a division that can be registered for, so an open one isn't hidden behind the toggle.
   const [selected, setSelected] = useState(() => Math.max(0, variants.findIndex((variant) => variant.registration?.open)));
   const { key, division, registration } = variants[selected];
-  const split = variants.length > 1;
+  // A single division is still shown, so a girls-only event says so.
+  const split = variants.length > 1 || variants[0]?.division != null;
 
   return (
     <article className={`category-card${registration?.open ? " is-open" : ""}`}>
