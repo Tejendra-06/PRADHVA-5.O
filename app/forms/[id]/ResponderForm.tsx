@@ -269,6 +269,8 @@ function Choices({ question, selected, onChange }: { question: Question; selecte
   const type = multiple ? "checkbox" : "radio";
   const other = selected.find((value) => value.startsWith(OTHER_PREFIX) && !question.options.includes(value));
   const withoutOther = selected.filter((value) => value !== other);
+  // Once the most allowed options are ticked, the rest can't be ticked until one is cleared.
+  const full = multiple && question.maxChoices > 0 && selected.length >= question.maxChoices;
   const toggle = (value: string, checked: boolean) =>
     onChange(checked ? [...selected, value] : selected.filter((item) => item !== value));
 
@@ -276,14 +278,14 @@ function Choices({ question, selected, onChange }: { question: Question; selecte
     <div className="tool-choices">
       {question.options.map((option) => (
         <label key={option}>
-          <input type={type} name={question.id} checked={selected.includes(option)} onChange={(event) => toggle(option, event.target.checked)} />
+          <input type={type} name={question.id} checked={selected.includes(option)} disabled={full && !selected.includes(option)} onChange={(event) => toggle(option, event.target.checked)} />
           {option}
         </label>
       ))}
       {question.allowOther && (
         <div className="tool-other">
           <label>
-            <input type={type} name={question.id} checked={other !== undefined}
+            <input type={type} name={question.id} checked={other !== undefined} disabled={full && other === undefined}
               onChange={(event) => toggle(other ?? OTHER_PREFIX, event.target.checked)} />
             Other:
           </label>
