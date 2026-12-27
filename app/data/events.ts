@@ -69,12 +69,18 @@ export const eventLabels = new Map<string, string>(
   ),
 );
 
-/** The most events one person may enter from a set, counted across their forms: by sign-in email and by roll number. */
-const eventLimits = [
+const isBadminton = (item: string) => item.startsWith("Badminton");
+
+/**
+ * The most events one person may enter from a set, counted across their forms: by sign-in email and by roll number.
+ * `items` narrows a set to some of its events. An event belongs to the first set that has it.
+ */
+const eventLimits: { name: string; max: number; slug: string; group: string | null; items?: (item: string) => boolean }[] = [
   { name: "group games", max: 3, slug: "group-games", group: null },
   { name: "field events", max: 2, slug: "athletics", group: "Field Events" },
-  { name: "indoor games", max: 2, slug: "indoor-games", group: null },
-] as const;
+  { name: "Badminton events", max: 2, slug: "indoor-games", group: null, items: isBadminton },
+  { name: "indoor games other than Badminton", max: 2, slug: "indoor-games", group: null, items: (item) => !isBadminton(item) },
+];
 
 /** The limit an event falls under, with every event key it covers, or null. */
 export function eventLimitFor(key: string) {
@@ -82,7 +88,8 @@ export function eventLimitFor(key: string) {
     const category = events.find(({ slug }) => slug === limit.slug);
     const keys = (category?.groups ?? [])
       .filter((group) => limit.group === null || group.title === limit.group)
-      .flatMap((group) => group.items.flatMap((item) => eventVariants(limit.slug, item).map((variant) => variant.key)));
+      .flatMap((group) => group.items.filter((item) => limit.items?.(item) ?? true)
+        .flatMap((item) => eventVariants(limit.slug, item).map((variant) => variant.key)));
     if (keys.includes(key)) return { name: limit.name, max: limit.max, keys };
   }
   return null;
