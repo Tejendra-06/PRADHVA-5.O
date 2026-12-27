@@ -6,12 +6,16 @@ import { checkAnswers, DEFAULT_CONFIRMATION, OTHER_PREFIX, questionTitle, tableR
 import { COLLEGE_DOMAIN } from "../../lib/college";
 import FormattedText from "../Markdown";
 import { useStudent } from "../useStudent";
-import { loadMyAnswers, submitResponse } from "./actions";
+import { checkMyLimit, loadMyAnswers, submitResponse } from "./actions";
 
 export default function ResponderForm({ form, preview = false }: { form: Form; preview?: boolean }) {
   const [answers, setAnswers] = useState<Answers>({});
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const [status, setStatus] = useState<"editing" | "sending" | "sent" | "closed" | "signed-out" | "already" | "busy" | "failed">("editing");
+  const [status, setStatus] = useState<"editing" | "sending" | "sent" | "closed" | "signed-out" | "already" | "busy" | "failed" | "limit">("editing");
+  // Why this person can't enter one more event of a limited set, such as a fourth group game.
+  const [limitMessage, setLimitMessage] = useState("");
+  // On submitting, a team list can be corrected and sent again.
+  const [limitRetry, setLimitRetry] = useState(false);
   const student = useStudent(!preview);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -25,13 +29,18 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
   useEffect(() => {
     if (!mustCheck || !user || checkFailed) return;
     let active = true;
-    user.getIdToken().then((token) => loadMyAnswers(form.id, token)).then((mine) => {
+    user.getIdToken().then(async (token) => {
+      const mine = await loadMyAnswers(form.id, token);
+      // Someone changing their own response is never stopped by the limit.
+      return { mine, tooMany: mine ? null : await checkMyLimit(form.id, token) };
+    }).then(({ mine, tooMany }) => {
       if (!active) return;
       setEarlier({ email: user.email, found: mine !== null });
       // Also clears what somebody else signed in here had typed.
       setAnswers(mine ?? {});
       setErrors({});
-      setStatus(mine && limit === "single" ? "already" : "editing");
+      setLimitMessage(tooMany ?? "");
+      setStatus(tooMany ? "limit" : mine && limit === "single" ? "already" : "editing");
     }).catch(() => { if (active) setCheckFailed(true); });
     return () => { active = false; };
   }, [mustCheck, user, checkFailed, form.id, limit]);
@@ -55,7 +64,11 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
     try {
       const result = await submitResponse(form.id, answers, await student.user.getIdToken());
       if (result.status === "invalid") showErrors(result.errors);
-      else {
+      else if (result.status === "limit") {
+        setLimitMessage(result.message);
+        setLimitRetry(true);
+        setStatus("limit");
+      } else {
         if (result.status === "sent") setEarlier({ email: student.user.email, found: true });
         setStatus(result.status);
       }
@@ -93,6 +106,17 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
             <button className="tool-button" type="button" onClick={() => setCheckFailed(false)}>Try again</button>
           </div>
         ) : <p className="tool-muted" role="status">Loading form…</p>}
+      </section>
+    );
+  }
+
+  if (status === "limit") {
+    return (
+      <section className="tool-card is-accent" role="alert">
+        <h1>{form.title}</h1>
+        <p className="tool-error">{limitMessage}</p>
+        <p className="tool-muted">If this is wrong, contact the organisers.</p>
+        {limitRetry && <button className="tool-button" type="button" onClick={() => setStatus("editing")}>Back to the form</button>}
       </section>
     );
   }
@@ -269,30 +293,39 @@ function Choices({ question, selected, onChange }: { question: Question; selecte
   const type = multiple ? "checkbox" : "radio";
   const other = selected.find((value) => value.startsWith(OTHER_PREFIX) && !question.options.includes(value));
   const withoutOther = selected.filter((value) => value !== other);
-  // Once the most allowed options are ticked, the rest can't be ticked until one is cleared.
-  const full = multiple && question.maxChoices > 0 && selected.length >= question.maxChoices;
-  const toggle = (value: string, checked: boolean) =>
+  // Ticking one more than allowed is refused straight away, with a message.
+  const max = multiple ? question.maxChoices : 0;
+  const [warning, setWarning] = useState("");
+  const tooMany = (adding: boolean) => {
+    const refuse = adding && max > 0 && selected.length >= max;
+    setWarning(refuse ? `You can choose at most ${max} ${max === 1 ? "option" : "options"}.` : "");
+    return refuse;
+  };
+  const toggle = (value: string, checked: boolean) => {
+    if (tooMany(checked)) return;
     onChange(checked ? [...selected, value] : selected.filter((item) => item !== value));
+  };
 
   return (
     <div className="tool-choices">
       {question.options.map((option) => (
         <label key={option}>
-          <input type={type} name={question.id} checked={selected.includes(option)} disabled={full && !selected.includes(option)} onChange={(event) => toggle(option, event.target.checked)} />
+          <input type={type} name={question.id} checked={selected.includes(option)} onChange={(event) => toggle(option, event.target.checked)} />
           {option}
         </label>
       ))}
       {question.allowOther && (
         <div className="tool-other">
           <label>
-            <input type={type} name={question.id} checked={other !== undefined} disabled={full && other === undefined}
+            <input type={type} name={question.id} checked={other !== undefined}
               onChange={(event) => toggle(other ?? OTHER_PREFIX, event.target.checked)} />
             Other:
           </label>
           <input type="text" aria-label="Other answer" maxLength={1000} value={other?.slice(OTHER_PREFIX.length) ?? ""}
-            onChange={(event) => onChange([...withoutOther, OTHER_PREFIX + event.target.value])} />
+            onChange={(event) => { if (!tooMany(other === undefined)) onChange([...withoutOther, OTHER_PREFIX + event.target.value]); }} />
         </div>
       )}
+      {warning && <p className="tool-error" role="alert">{warning}</p>}
     </div>
   );
 }
