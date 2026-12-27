@@ -19,6 +19,7 @@ Other available commands:
 
 ```bash
 npm run lint   # Run ESLint
+npm run test   # Check the form rules
 npm run build  # Build for production
 npm run start  # Start the production server after building
 ```
@@ -32,6 +33,8 @@ Organisers create forms and link them to events on the `admin` branch, which is 
 - An event card shows a Register button while its linked form is accepting responses. Boys and Girls can have separate forms.
 - `/forms/<id>` is the form itself. Anyone signed in with an `@iiitkottayam.ac.in` Google account can fill it in, and their email is saved with the response.
 - Each form allows any number of responses per person, one final response, or one that can be changed while the form is open.
+- A table question lets the visitor add rows, within the limits set in the editor. Every cell gets its own column in the spreadsheet.
+- Answers marked Unique are rejected if another response to the same form has them. Unique roll numbers are checked across the whole form, so a captain can't also play for another team.
 - Every response is saved in PostgreSQL, then copied to the form's Google spreadsheet.
 
 Links are stored against the category slug and event name in `app/data/events.ts`. Keep that file, `app/lib/questions.ts` and `db/schema.sql` the same on both branches.

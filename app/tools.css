@@ -59,7 +59,7 @@ html:has(.tool-page) { scroll-snap-type: none; }
 .tool-main h2 { font-size: 20px; }
 .tool-main h3 { font-size: 17px; }
 .tool-muted { color: var(--color-text-muted); font-size: 14px; }
-.tool-error { color: var(--color-danger); font-size: 14px; }
+.tool-error { color: var(--color-danger); font-size: 14px; white-space: pre-line; }
 .tool-prose { color: var(--color-text-muted); font-size: 14px; line-height: 1.5; white-space: pre-wrap; overflow-wrap: anywhere; }
 
 .tool-list { display: grid; gap: 16px; margin: 0; padding: 0; list-style: none; }
@@ -131,7 +131,6 @@ html:has(.tool-page) { scroll-snap-type: none; }
 
 .tool-main textarea { resize: vertical; }
 .tool-main ::placeholder { color: var(--color-text-muted); }
-.tool-main input.is-narrow { width: auto; justify-self: start; }
 .tool-main :is([type="checkbox"], [type="radio"]) { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--color-accent); }
 .tool-main [aria-invalid="true"] { border-color: var(--color-danger); }
 :is(.tool-page, .form-dialog, .tool-modal) :is(a, button, input, textarea, select, [tabindex]):focus-visible { outline: 2px solid var(--color-accent); outline-offset: 2px; }
@@ -443,11 +442,14 @@ html:has(.tool-page) { scroll-snap-type: none; }
 .tool-choices label { display: flex; align-items: center; gap: 10px; min-height: 40px; overflow-wrap: anywhere; cursor: pointer; }
 .tool-other { display: flex; align-items: center; gap: 10px; }
 .tool-other label { flex: none; }
-.tool-scale { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 16px; }
-.tool-scale label { display: grid; justify-items: center; gap: 8px; min-width: 24px; cursor: pointer; }
-.tool-scale > span:empty { display: none; }
-.tool-scale > span { color: var(--color-text-muted); font-size: 14px; }
-
+/* Scrolls sideways when the columns don't fit. The padding leaves room for focus outlines. */
+.table-field { min-width: 0; padding: 4px; overflow-x: auto; }
+.table-field table { width: 100%; border-collapse: collapse; }
+.table-field :is(th, td) { padding: 4px 8px 4px 0; text-align: left; }
+.table-field th { color: var(--color-text-muted); font-size: 14px; font-weight: 600; }
+/* On a phone, a whole roll number shows and two columns still fit. */
+.tool-main .table-field input { min-width: 110px; padding-inline: 8px; }
+.tool-main .table-field input[autocapitalize="characters"] { min-width: 138px; }
 
 /* Responses */
 .load-more { position: sticky; left: 0; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 12px; }

@@ -2,13 +2,11 @@
 
 import { useEffect, useRef, useState, type SyntheticEvent } from "react";
 import type { Form } from "../../lib/forms";
-import { checkAnswers, DEFAULT_CONFIRMATION, OTHER_PREFIX, questionTitle, type Answers, type Question } from "../../lib/questions";
+import { checkAnswers, DEFAULT_CONFIRMATION, OTHER_PREFIX, questionTitle, tableRows, type Answer, type Answers, type Question, type TableRow } from "../../lib/questions";
 import { COLLEGE_DOMAIN } from "../../lib/college";
 import FormattedText from "../Markdown";
 import { useStudent } from "../useStudent";
 import { loadMyAnswers, submitResponse } from "./actions";
-
-type Value = string | string[] | undefined;
 
 export default function ResponderForm({ form, preview = false }: { form: Form; preview?: boolean }) {
   const [answers, setAnswers] = useState<Answers>({});
@@ -66,7 +64,7 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
     }
   }
 
-  function answer(id: string, value: string | string[]) {
+  function answer(id: string, value: Answer) {
     setAnswers((current) => ({ ...current, [id]: value }));
     setErrors((current) => ({ ...current, [id]: "" }));
   }
@@ -170,9 +168,9 @@ export default function ResponderForm({ form, preview = false }: { form: Form; p
 /** The answer box or choices of one question. The editor shows it too. */
 export function Field({ question, value, invalid, onChange }: {
   question: Question;
-  value: Value;
+  value: Answer | undefined;
   invalid: boolean;
-  onChange: (value: string | string[]) => void;
+  onChange: (value: Answer) => void;
 }) {
   const single = typeof value === "string" ? value : "";
   const common = {
@@ -185,9 +183,8 @@ export function Field({ question, value, invalid, onChange }: {
   switch (question.type) {
     case "paragraph":
       return <textarea {...common} rows={4} maxLength={5000} onChange={(event) => onChange(event.target.value)} />;
-    case "date":
-    case "time":
-      return <input {...common} className="is-narrow" type={question.type} onChange={(event) => onChange(event.target.value)} />;
+    case "table":
+      return <TableField question={question} filled={tableRows(value)} onChange={onChange} />;
     case "dropdown":
       return (
         <select {...common} onChange={(event) => onChange(event.target.value)}>
@@ -195,32 +192,75 @@ export function Field({ question, value, invalid, onChange }: {
           {question.options.map((option) => <option key={option}>{option}</option>)}
         </select>
       );
-    case "scale":
-      return (
-        <div className="tool-scale">
-          <span>{question.minLabel}</span>
-          {Array.from({ length: question.max - question.min + 1 }, (_, index) => String(question.min + index)).map((step) => (
-            <label key={step}>{step}
-              <input type="radio" name={question.id} checked={single === step} onChange={() => onChange(step)} />
-            </label>
-          ))}
-          <span>{question.maxLabel}</span>
-        </div>
-      );
     case "choice":
       return <Choices question={question} selected={single ? [single] : []} onChange={(next) => onChange(next.at(-1) ?? "")} />;
     case "checkboxes":
-      return <Choices question={question} selected={Array.isArray(value) ? value : []} onChange={onChange} />;
-    default: {
-      const input = {
-        any: { type: "text" },
-        email: { type: "email", autoComplete: "email" },
-        phone: { type: "tel", autoComplete: "tel" },
-        number: { type: "text", inputMode: "decimal" },
-      } as const;
-      return <input {...common} {...input[question.format]} maxLength={5000} onChange={(event) => onChange(event.target.value)} />;
-    }
+      return <Choices question={question} selected={Array.isArray(value) ? value.filter((item) => typeof item === "string") : []} onChange={onChange} />;
+    default:
+      return <input {...common} {...inputTypes[question.format]} autoComplete={autoComplete[question.format]} maxLength={5000} onChange={(event) => onChange(event.target.value)} />;
   }
+}
+
+const inputTypes = {
+  any: { type: "text" },
+  email: { type: "email" },
+  phone: { type: "tel" },
+  number: { type: "text", inputMode: "decimal" },
+  // Only looks like capitals while typing, as changing the text itself would move the cursor. Saved in capitals.
+  roll: { type: "text", autoCapitalize: "characters", spellCheck: false, style: { textTransform: "uppercase" } },
+} as const;
+const autoComplete = { any: undefined, email: "email", phone: "tel", number: undefined, roll: undefined };
+
+/** Rows of boxes. It starts with the fewest rows allowed, and rows left empty are not sent. */
+function TableField({ question, filled, onChange }: { question: Question; filled: TableRow[]; onChange: (rows: TableRow[]) => void }) {
+  const { columns, minRows, maxRows } = question;
+  const fewest = Math.max(1, minRows);
+  const [added, setAdded] = useState(-1);
+  const rows = Array.from({ length: Math.max(fewest, filled.length) }, (_, index) => filled[index] ?? {});
+
+  function addRow() {
+    setAdded(rows.length);
+    onChange([...rows, {}]);
+  }
+
+  return (
+    <>
+      <div className="table-field">
+        <table>
+          <thead>
+            <tr>
+              <th scope="col"><span className="sr-only">Row</span></th>
+              {columns.map((column) => (
+                <th scope="col" key={column.id}>{column.title}{column.required && <span className="tool-error"> *<span className="sr-only"> required</span></span>}</th>
+              ))}
+              {rows.length > fewest && <th scope="col"><span className="sr-only">Remove</span></th>}
+            </tr>
+          </thead>
+          <tbody>
+            {rows.map((row, index) => (
+              <tr key={index}>
+                <th scope="row">{index + 1}</th>
+                {columns.map((column, position) => (
+                  <td key={column.id}>
+                    <input {...inputTypes[column.format]} autoComplete="off" maxLength={500} aria-label={`${column.title}, row ${index + 1}`} aria-required={column.required}
+                      autoFocus={index === added && position === 0} value={row[column.id] ?? ""}
+                      onChange={(event) => onChange(rows.with(index, { ...row, [column.id]: event.target.value }))} />
+                  </td>
+                ))}
+                {rows.length > fewest && (
+                  <td><button className="option-remove" type="button" aria-label={`Remove row ${index + 1}`} onClick={() => onChange(rows.toSpliced(index, 1))}>×</button></td>
+                )}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <div className="tool-actions">
+        <button className="tool-button" type="button" disabled={rows.length >= maxRows} onClick={addRow}>Add row</button>
+        <span className="tool-muted">{minRows === maxRows ? `Exactly ${maxRows} ${maxRows === 1 ? "row" : "rows"}` : minRows > 0 ? `${minRows} to ${maxRows} rows` : `Up to ${maxRows} rows`}</span>
+      </div>
+    </>
+  );
 }
 
 /** Radios or checkboxes. The free-text choice is stored as "Other: …". */

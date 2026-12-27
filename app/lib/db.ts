@@ -18,3 +18,20 @@ function getPool() {
 export async function query<Row extends QueryResultRow>(text: string, values: unknown[] = []) {
   return (await getPool().query<Row>(text, values)).rows;
 }
+
+/** Runs queries that must all take effect or none. Use the `run` it passes, not query(), for them. */
+export async function transaction<Result>(work: (run: typeof query) => Promise<Result>) {
+  const client = await getPool().connect();
+  let broken = false;
+  try {
+    await client.query("begin");
+    const result = await work(async (text, values = []) => (await client.query(text, values)).rows);
+    await client.query("commit");
+    return result;
+  } catch (error) {
+    await client.query("rollback").catch(() => { broken = true; });
+    throw error;
+  } finally {
+    client.release(broken);
+  }
+}
